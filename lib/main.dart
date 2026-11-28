@@ -2,6 +2,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'workspace.dart';
+import 'sync_service.dart';
+import 'app_lock.dart';
+import 'device_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,19 +14,29 @@ Future<void> main() async {
     runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('Workspace could not be loaded. Existing data was not overwritten. Restart the app to retry.')))));
     return;
   }
-  runApp(TworivoApp(store:store));
+  final sync=DeviceSync(store);
+  final lock=AppLock();
+  await lock.start();
+  await sync.start();
+  runApp(TworivoApp(store:store,sync:sync,lock:lock));
 }
 
 class TworivoApp extends StatelessWidget {
-  const TworivoApp({super.key,required this.store});
+  const TworivoApp({super.key,required this.store,required this.sync,required this.lock});
   final WorkspaceStore store;
+  final DeviceSync sync;
+  final AppLock lock;
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable:store,builder:(context,_) {
     return MaterialApp(title:'Tworivo',debugShowCheckedModeBanner:false,
       theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff8976ea))),
       darkTheme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xffa99aff),brightness:Brightness.dark)),
       themeMode:store.dark?ThemeMode.dark:ThemeMode.light,
-      home:WorkspacePage(store:store));
+      builder:(context,child)=>ListenableBuilder(listenable:lock,builder:(context,_)=>Stack(fit:StackFit.expand,children:[
+        ExcludeSemantics(excluding:lock.locked||!lock.ready,child:ExcludeFocus(excluding:lock.locked||!lock.ready,child:Offstage(offstage:lock.locked||!lock.ready,child:child??const SizedBox.shrink()))),
+        if(lock.locked||!lock.ready)LockScreen(lock:lock)
+      ])),
+      home:WorkspacePage(store:store,sync:sync,lock:lock));
   });
 }
 
@@ -45,8 +58,10 @@ class Glass extends StatelessWidget {
 }
 
 class WorkspacePage extends StatefulWidget {
-  const WorkspacePage({super.key,required this.store});
+  const WorkspacePage({super.key,required this.store,required this.sync,required this.lock});
   final WorkspaceStore store;
+  final DeviceSync sync;
+  final AppLock lock;
   @override
   State<WorkspacePage> createState()=>_WorkspacePageState();
 }
@@ -113,7 +128,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
       ],
       const Divider(),
       SwitchListTile(title:const Text('Dark theme'),value:store.dark,onChanged:store.setTheme),
-      const ListTile(leading:Icon(Icons.offline_bolt_outlined),title:Text('Local workspace'),subtitle:Text('Cloud sync planned'))
+      ListenableBuilder(listenable:widget.sync,builder:(context,_)=>ListTile(leading:const Icon(Icons.devices),title:const Text('Devices & security'),subtitle:Text(widget.sync.status),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeviceSettings(sync:widget.sync,lock:widget.lock))))
     ]);
   }
   @override
@@ -165,7 +180,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ]));
                 })),
-              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local storage · v0.1.0',style:Theme.of(context).textTheme.bodySmall))
+              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.2.0',style:Theme.of(context).textTheme.bodySmall))
             ]))
           ])))));
     });

@@ -55,6 +55,20 @@ class WorkspaceStore extends ChangeNotifier {
   final List<Collection> _collections = [];
   Future<void> _pending = Future.value();
   String? saveError;
+  Map<String, dynamic> syncBase = {'ideas': <dynamic>[], 'collections': <dynamic>[]};
+  Map<String, dynamic> snapshot() => {
+    'ideas': _ideas.map((e)=>e.toJson()).toList(),
+    'collections': _collections.map((e)=>e.toJson()).toList(),
+  };
+  Future<void> applySync(Map<String,dynamic> next, Map<String,dynamic> base) {
+    final ideas = (next['ideas'] as List).map((e)=>Idea.fromJson(Map<String,dynamic>.from(e as Map))).toList();
+    final collections = (next['collections'] as List).map((e)=>Collection.fromJson(Map<String,dynamic>.from(e as Map))).toList();
+    _ideas..clear()..addAll(ideas);
+    _collections..clear()..addAll(collections);
+    syncBase=base;
+    return persist();
+  }
+  Future<void> flush() => _pending;
   bool dark = true;
   List<Idea> get ideas => List.unmodifiable(_ideas);
   List<Collection> get collections => List.unmodifiable(_collections);
@@ -66,12 +80,13 @@ class WorkspaceStore extends ChangeNotifier {
     final collections = (j['collections'] as List).map((e) => Collection.fromJson(Map<String,dynamic>.from(e as Map))).toList();
     _ideas..clear()..addAll(ideas);
     _collections..clear()..addAll(collections);
+    syncBase=Map<String,dynamic>.from(j['syncBase'] as Map? ?? syncBase);
     dark = j['dark'] as bool? ?? true;
     notifyListeners();
   }
   Future<void> persist() {
     final snapshot = jsonEncode({'version':1, 'ideas':_ideas.map((e)=>e.toJson()).toList(),
-      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark});
+      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase});
     _pending = _pending.then((_) async {
       try { await repository.write(snapshot); saveError = null; }
       catch (_) { saveError = 'Could not save locally. Retry before closing.'; }

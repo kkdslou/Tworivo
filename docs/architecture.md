@@ -4,11 +4,11 @@
 
 The UI uses a WorkspaceStore backed by an injectable snapshot repository. Projects and folders are represented as collections with an optional parent ID (folders belong to a project). Ideas reference a collection ID or belong to Inbox. UUIDs and UTC timestamps prepare records for future synchronization.
 
-The current JSON snapshot is stored locally with shared_preferences; it is not encrypted and is a prototype, not a durable database for critical data. Do not use it as the only copy of important ideas. No automatic network requests are made.
+The current JSON snapshot is stored locally with shared_preferences; it is not encrypted and is a prototype, not a durable database for critical data. Do not use it as the only copy of important ideas. When paired, the sync service makes authenticated requests to the explicitly configured server.
 
-## Sync design (planned, not deployed)
+## Sync design (prototype, not deployed)
 
-Migrate local state to SQLite with transactional writes and a durable outbox. Maintain a server revision per record, user ownership, client-generated UUIDs, tombstones for deletions, and explicit conflict copies when two devices edit the same record. Use a cursor to retrieve changes incrementally. Authenticate each request and authorize each record on the server; do not trust a client-supplied owner ID. Store tokens in platform secure storage and enforce HTTPS. Consider Cloudflare Workers and D1 or PostgreSQL behind a replaceable API adapter.
+The first implementation uses whole workspace snapshots and persists the last acknowledged snapshot alongside local records. Three-way merge retains separate edits and conflict copies, and propagates a deletion when the peer is unchanged. Compare-and-swap revisions prevent blind overwrites. Devices poll while the app runs, and retry on network changes, edits and resume. The relay stores per-device token hashes and expiring single-use pairing invitations in a SQLite-backed Durable Object. Migrate local state to transactional SQLite and per-record outbox before production. Add E2EE, account recovery, quota/abuse controls, and backup policy before public launch. See server/README.md.
 
 ## Share design
 
