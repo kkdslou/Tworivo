@@ -7,7 +7,7 @@
   ![Flutter](https://img.shields.io/badge/Flutter-Dart-54C5F8?style=flat-square)
   ![Platforms](https://img.shields.io/badge/targets-Windows%20%7C%20Android%20%7C%20Linux-6055a5?style=flat-square)
 
-  [Features](#features) · [Roadmap](#roadmap) · [Development](#development) · [Support](#support)
+  [Features](#features) · [Roadmap](#roadmap) · [Development](#development) · [Support](#support) · [Telegram](https://t.me/kkdslouprojects)
 </div>
 
 ## About
@@ -76,6 +76,10 @@ See [architecture notes](docs/architecture.md).
 Tworivo is intended to be free to use. Donations are completely optional.
 
 [![Support the developer](https://img.shields.io/badge/Support%20the%20developer-monobank-171717?style=for-the-badge)](https://send.monobank.ua/jar/A2U3KDAYw)
+
+[![Telegram projects](https://img.shields.io/badge/Telegram-Developer%20projects-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/kkdslouprojects)
+
+Follow the developer's [project channel](https://t.me/kkdslouprojects) for news and updates.
 
 ## License
 
