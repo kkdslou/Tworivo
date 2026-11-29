@@ -1,19 +1,11 @@
-# Architecture
+# Tworivo 0.7 architecture
 
-## Local foundation
+- V0.3: SQLite snapshot transactions; AES-256-GCM encrypted local payload with OS-keychain key; migration from preferences. Encrypted v2 sync relay and locally exchanged workspace key. No data loss should be assumed without testing; the app password is a UI gate, not a separate encryption key.
+- V0.4: Markdown editor, preview, tags, pinned ideas, images (180 KB limit), manual trash restore/purge, templates and 10 local editing versions per idea (included in sync). No automatic 30-day purge yet.
+- V0.5: export TXT/MD/JSON, import TXT/MD/JSON, plaintext JSON backup, native share API and copy/open ChatGPT/Claude/Gemini; no automatic submission or private web links.
+- V0.6: local themes, accents, glass opacity/blur, backgrounds and partial EN/UK/PL translations.
+- V0.7: desktop tray, optional close-to-tray, Ctrl+Shift+N quick editor, lock and sync actions. Linux desktop environment support varies; Android background execution is OS-limited.
 
-The UI uses a WorkspaceStore backed by an injectable snapshot repository. Projects and folders are represented as collections with an optional parent ID (folders belong to a project). Ideas reference a collection ID or belong to Inbox. UUIDs and UTC timestamps prepare records for future synchronization.
+All are source implementations pending Flutter/native validation. The sync protocol uses encrypted whole snapshots (650 KB beta limit), three-way merge, revision CAS and authenticated per-device tokens. Pairing code contains a high-entropy key; do not disclose it publicly. Key rotation, recovery, public share links, native QR scanning, production abuse controls, full localization, automated backups and Android background scheduling remain pending. Backups and exports are plaintext, by design, and must be kept private.
 
-The current JSON snapshot is stored locally with shared_preferences; it is not encrypted and is a prototype, not a durable database for critical data. Do not use it as the only copy of important ideas. When paired, the sync service makes authenticated requests to the explicitly configured server.
-
-## Sync design (prototype, not deployed)
-
-The first implementation uses whole workspace snapshots and persists the last acknowledged snapshot alongside local records. Three-way merge retains separate edits and conflict copies, and propagates a deletion when the peer is unchanged. Compare-and-swap revisions prevent blind overwrites. Devices poll while the app runs, and retry on network changes, edits and resume. The relay stores per-device token hashes and expiring single-use pairing invitations in a SQLite-backed Durable Object. Migrate local state to transactional SQLite and per-record outbox before production. Add E2EE, account recovery, quota/abuse controls, and backup policy before public launch. See server/README.md.
-
-## Share design
-
-The initial implementation copies Markdown or plain text locally. Users manually paste into AI assistants. Future file export and native share sheet should preview the exact content and allow exclusion of sensitive material. Private links will require scoped permissions, expiry and revocation; public links must be explicit opt-in.
-
-## Release discipline
-
-No build workflows until explicitly enabled. Generate and review platform runner files before testing on each OS. No code signing or installer is present yet.
+No CI workflows; no release executables. Native setup: see server/README.md and docs/platforms.md.

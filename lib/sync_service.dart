@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 import 'sync_merge.dart';
 import 'workspace.dart';
+import 'vault.dart';
 
 class SyncException implements Exception{
   SyncException(this.code); final int code;
@@ -19,7 +20,9 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
   final _secure=const FlutterSecureStorage();
   final _client=http.Client();
   static const endpoint=String.fromEnvironment('TWORIVO_SYNC_URL');
-  static const _key='tworivo.device.v1';
+  static const _key='tworivo.device.v2';
+  String get _workspaceKey=>_session!['key'] as String;
+  String get _aad=>'tworivo-sync-v2:'+(_session!['space'] as String);
   Map<String,dynamic>? _session;
   Timer? _timer, _debounce;
   StreamSubscription<List<ConnectivityResult>>? _network;
@@ -53,7 +56,7 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
   }
   Future<Map<String,dynamic>> _request(String space,String action,Map<String,dynamic> body,{String? token})async{
     if(!configured)throw StateError('Server is not configured');
-    final url=Uri.parse('${endpoint.replaceFirst(RegExp(r'/$'),'')}/v1/$space/$action');
+    final url=Uri.parse('${endpoint.replaceFirst(RegExp(r'/$'),'')}/v2/$space/$action');
     final response=await _client.post(url,headers:{'Content-Type':'application/json',if(token!=null)'Authorization':'Bearer $token'},
       body:jsonEncode(body)).timeout(const Duration(seconds:12));
     if(response.statusCode!=200)throw SyncException(response.statusCode);
@@ -72,12 +75,13 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
     await _exclusive(()async{
       if(linked)throw StateError('Already linked');
       final space=const Uuid().v4();
+      final workspaceKey=await CipherBox.key();
       final token='${const Uuid().v4()}${const Uuid().v4()}';
       final device=const Uuid().v4();
       await _request(space,'create',{'device':device,'name':name,'platform':Platform.operatingSystem},token:token);
       await store.applySync(store.snapshot(),emptySnapshot());
       if(store.saveError!=null)throw StateError('Local save failed');
-      await _saveSession({'space':space,'device':device,'token':token});
+      await _saveSession({'space':space,'device':device,'token':token,'key':workspaceKey});
     });
     await sync();
   }
@@ -85,13 +89,14 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
     await _exclusive(()async{
       if(linked)throw StateError('Already linked');
       final parts=invitation.trim().split('.');
-      if(parts.length!=2)throw FormatException('Invalid invitation');
+      if(parts.length!=3||base64Url.decode(parts[2]).length!=32)throw FormatException('Invalid invitation');
+      final workspaceKey=parts[2];
       final device=const Uuid().v4();
       final token='${const Uuid().v4()}${const Uuid().v4()}';
       await _request(parts[0],'join',{'invite':parts[1],'device':device,'name':name,'platform':Platform.operatingSystem},token:token);
       await store.applySync(store.snapshot(),emptySnapshot());
       if(store.saveError!=null)throw StateError('Local save failed');
-      await _saveSession({'space':parts[0],'device':device,'token':token});
+      await _saveSession({'space':parts[0],'device':device,'token':token,'key':workspaceKey});
     });
     await sync();
   }
@@ -102,7 +107,7 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
   }
   Future<String> invite()async{
     String? code;
-    await _exclusive(()async{final r=await _auth('invite');code='${_session!['space']}.${r['invite']}';});
+    await _exclusive(()async{final r=await _auth('invite');code='${_session!['space']}.${r['invite']}.$_workspaceKey';});
     return code!;
   }
   Future<void> revoke(String id)async{
@@ -131,11 +136,12 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
       final base=store.syncBase;
       final sent=store.snapshot();
       final state=await _auth('state');
-      final remote=Map<String,dynamic>.from(state['snapshot'] as Map);
+      final remote=state['snapshot']==null?emptySnapshot():Map<String,dynamic>.from(jsonDecode(await CipherBox.open(Map<String,dynamic>.from(state['snapshot'] as Map),_workspaceKey,context:_aad)) as Map);
       var merged=mergeSnapshots(base,sent,remote);
       if(!equivalentSnapshots(merged,remote)){
-        final pushed=await _auth('push',{'revision':state['revision'],'snapshot':merged});
-        merged=Map<String,dynamic>.from(pushed['snapshot'] as Map);
+        final envelope=await CipherBox.seal(jsonEncode(merged),_workspaceKey,context:_aad);
+        if(utf8.encode(jsonEncode(envelope)).length>650000)throw StateError('Workspace exceeds beta sync limit');
+        await _auth('push',{'revision':state['revision'],'snapshot':envelope});
       }
       // Edits made while the network request was in flight must survive.
       final current=store.snapshot();
@@ -149,7 +155,7 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
       else if(e.code==409){error='Concurrent change; retrying';}
       else{error='Server unavailable (${e.code})';}
       online=false;
-    }catch(_){online=false;error='Connection or local storage unavailable';}
+    }on StateError catch(e){online=false;error=e.message.toString();}catch(_){online=false;error='Connection, encrypted workspace or local storage unavailable';}
     finally{busy=false;notifyListeners();}
   }
   @override void dispose(){_timer?.cancel();_debounce?.cancel();_network?.cancel();store.removeListener(_localChange);WidgetsBinding.instance.removeObserver(this);_client.close();super.dispose();}

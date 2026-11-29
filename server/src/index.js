@@ -4,19 +4,15 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const secret=/^[0-9a-f-]{72}$/i;
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 const random=()=>crypto.randomUUID()+crypto.randomUUID();
-const empty=()=>({ideas:[],collections:[]});
 const cleanName=s=>typeof s==='string'&&s.trim().length>0&&s.trim().length<=80;
-const validSnapshot=s=>{
-  if(!s||!Array.isArray(s.ideas)||!Array.isArray(s.collections)||s.ideas.length>5000||s.collections.length>1000)return false;
-  const unique=arr=>arr.every(x=>x&&typeof x.id==='string'&&uuid.test(x.id))&&new Set(arr.map(x=>x.id)).size===arr.length;
-  return unique(s.ideas)&&unique(s.collections)&&s.collections.every(c=>cleanName(c.name)&&(c.parentId==null||uuid.test(c.parentId)))&&
-  s.ideas.every(i=>typeof i.title==='string'&&i.title.length<=2000&&typeof i.body==='string'&&i.body.length<=200000&&typeof i.favorite==='boolean'&&['idea','planned','inProgress','done'].includes(i.status)&&typeof i.updatedAt==='string'&&Number.isFinite(Date.parse(i.updatedAt))&&(i.collectionId==null||uuid.test(i.collectionId)));
-};
+const validSnapshot=s=>s&&s.v===1&&typeof s.nonce==='string'&&s.nonce.length===16&&typeof s.mac==='string'&&s.mac.length===24&&typeof s.data==='string'&&s.data.length<=650000&&[s.nonce,s.mac,s.data].every(x=>/^[A-Za-z0-9+/]*={0,2}$/.test(x));
 export default {
   async fetch(request,env){
-    const match=new URL(request.url).pathname.match(/^\/v1\/([0-9a-f-]{36})\/(create|join|state|push|invite|revoke|rename)$/i);
+    const url=new URL(request.url); if(request.method==='GET'&&url.pathname==='/health')return json({ok:true,protocol:2});
+    const match=url.pathname.match(/^\/v2\/([0-9a-f-]{36})\/(create|join|state|push|invite|revoke|rename)$/i);
     if(request.method!=='POST'||!match||!uuid.test(match[1]))return json({error:'Not found'},404);
     if(!request.headers.get('Authorization')?.startsWith('Bearer '))return json({error:'Unauthorized'},401);
+    if(env.RATE_LIMIT){const result=await env.RATE_LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'unknown'});if(!result.success)return json({error:'Rate limited'},429);}
     return env.WORKSPACES.get(env.WORKSPACES.idFromName(match[1])).fetch(request);
   }
 };
@@ -47,7 +43,7 @@ export class Workspace extends DurableObject {
       if(action==='create'){
         if(state)return json({error:'Already exists'},409);
         if(!cleanName(raw.name))return json({error:'Invalid name'},400);
-        state={revision:0,snapshot:empty(),devices:{[raw.device]:newDevice()},invite:null};
+        state={revision:0,snapshot:null,devices:{[raw.device]:newDevice()},invite:null};
         save();return json({ok:true});
       }
       if(!state)return json({error:'Unauthorized'},401);

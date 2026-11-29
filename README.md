@@ -16,7 +16,7 @@ Tworivo is a personal workspace for ideas, notes and creative projects. Capture 
 
 The goal is a free, distraction-free workspace with a translucent Glass interface and offline-first architecture.
 
-> Early development. No installers or releases are available yet. V0.2 includes an untested device-pairing and sync prototype; the server is not deployed and platform runners are not generated. Account recovery is planned.
+> **0.7.0 — source preview.** Windows, Android and Linux runners, Flutter builds, real-device sync tests and production review are pending. No installer yet.
 
 ## Features
 
@@ -26,22 +26,31 @@ The goal is a free, distraction-free workspace with a translucent Glass interfac
 | Create, edit, delete, favorite and search ideas | Initial implementation |
 | Projects and folders | Initial implementation |
 | Copy individual, selected or visible ideas as Markdown | Initial implementation |
-| Local offline persistence | Initial implementation |
-| Device pairing, management and offline sync | Prototype, not deployed |
+| Encrypted SQLite local storage | Source implementation |
+| Device pairing, encrypted offline sync | Source implementation; server configuration required |
 | App password and OS-native authentication | Prototype, platform setup required |
 | Accounts and recovery | Planned |
-| Native share sheet, file export and direct AI handoff | Planned |
+| Markdown editor, images, tags, pins, trash, history and templates | Source implementation |
+| Native share, TXT/MD/JSON, import and manual backup | Source implementation |
+| AI copy and open (ChatGPT / Claude / Gemini) | Source implementation |
+| Glass customization, backgrounds, partial EN/UK/PL | Source implementation |
+| Desktop tray and quick capture | Source implementation; native testing pending |
 | Shared links with access controls | Planned |
 
-Copying for ChatGPT, Claude or other assistants uses the clipboard; no content is automatically sent to an external service.
+AI handoff copies selected content and opens the chosen service; nothing is submitted automatically. Exported files and backups are plaintext. Keep them private.
 
 ## Roadmap
 
 - **0.1 — Foundation:** local workspace, editing, organization and AI-ready copy.
 - **0.2 — Sync:** one-time device pairing, offline snapshot merge, device management and local app lock (prototype).
-- **0.3 — Platforms:** test Windows, Android and Linux runners.
-- **0.4 — Sharing:** native sharing, TXT/MD/JSON export and private sharing links.
-- **1.0 — Release:** accessibility, localization, backups, security and stable installers.
+- **0.3 — Reliability:** encrypted SQLite and encrypted sync protocol.
+- **0.4 — Editor:** Markdown, tags, images, pins, trash, history and templates.
+- **0.5 — Sharing:** native sharing, TXT/MD/JSON exports, imports and AI handoff.
+- **0.6 — Appearance:** Glass controls, colors, backgrounds and initial translations.
+- **0.7 — Desktop background:** system tray, quick capture and sync controls.
+- **0.8 — Platforms:** native runners and real-device tests.
+- **0.9 — Polish:** automated backups, recovery, bug fixes and updates.
+- **1.0 — Release:** stable installers and production security review.
 
 ## Development
 
@@ -65,9 +74,9 @@ CI builds and release packaging are intentionally deferred. No automatic GitHub 
 ## Architecture
 
 - Flutter + Dart: shared responsive interface.
-- Local repository: JSON snapshot persisted through shared_preferences for the first prototype; migrate to a transactional database before production sync.
-- Sync prototype: authenticated HTTPS relay, per-device credentials, revision compare-and-swap and three-way snapshot merging. See [server setup](server/README.md).
-- No embedded API secrets or automatic AI uploads. App-lock verifier and device token use OS secure storage; app lock does not encrypt workspace data.
+- Local repository: encrypted snapshot in SQLite, with key in OS secure storage and migration from old preferences.
+- Sync prototype: AES-GCM encrypted snapshots, authenticated HTTPS relay, per-device credentials, revision compare-and-swap and three-way snapshot merging. See [server setup](server/README.md).
+- No embedded API secrets or automatic AI uploads. App-lock verifier, device token and encryption keys use OS secure storage. App password protects the interface; it is not a full disk encryption key.
 
 See [architecture notes](docs/architecture.md).
 

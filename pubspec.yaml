@@ -1,7 +1,7 @@
 name: tworivo
 description: A personal workspace for ideas and creative projects.
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.7.0+7
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
@@ -14,9 +14,25 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   cryptography: ^2.7.0
   local_auth: ^2.3.0
+  sqflite: ^2.4.1
+  sqflite_common_ffi: ^2.3.4
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  file_picker: ^8.3.7
+  flutter_markdown: ^0.7.6
+  url_launcher: ^6.3.1
+  share_plus: ^10.1.4
+  window_manager: ^0.4.3
+  tray_manager: ^0.3.2
+  hotkey_manager: ^0.2.3
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^6.0.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/tray.png
+    - assets/tray.ico

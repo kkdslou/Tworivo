@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_lock.dart';
 import 'sync_service.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'dart:io';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class DeviceSettings extends StatefulWidget{
   const DeviceSettings({super.key,required this.sync,required this.lock});
@@ -32,6 +35,7 @@ class _DeviceSettingsState extends State<DeviceSettings>{
         TextField(controller:name,decoration:const InputDecoration(labelText:'Device name')),
         FilledButton(onPressed:s.busy||!s.configured?null:()=>run(()=>s.connectNew(name.text)),child:const Text('Create sync workspace')),
         const SizedBox(height:16),TextField(controller:invite,decoration:const InputDecoration(labelText:'One-time pairing code')),
+        if(Platform.isAndroid)OutlinedButton.icon(onPressed:s.busy||!s.configured?null:()async{final value=await Navigator.of(context).push<String>(MaterialPageRoute(builder:(_)=>const PairScanner()));if(value!=null&&mounted)invite.text=value;},icon:const Icon(Icons.qr_code_scanner),label:const Text('Scan pairing QR')),
         OutlinedButton(onPressed:s.busy||!s.configured?null:()=>run(()=>s.join(invite.text,name.text)),child:const Text('Connect to existing workspace'))
       ]else...[
         Wrap(spacing:8,children:[
@@ -40,7 +44,7 @@ class _DeviceSettingsState extends State<DeviceSettings>{
           TextButton(onPressed:s.busy||s.revoked?null:()=>run(()=>s.rename(name.text)),child:const Text('Rename this device'))
         ]),
         TextField(controller:name,decoration:const InputDecoration(labelText:'New device name')),
-        if(code!=null)...[const Text('One-time code • expires in 5 minutes. Share only with your own device.'),SelectableText(code!),TextButton(onPressed:()=>Clipboard.setData(ClipboardData(text:code!)),child:const Text('Copy code'))],
+        if(code!=null)...[const Text('One-time code • expires in 5 minutes. Contains your workspace encryption key. Share privately; never post a screenshot.'),QrImageView(data:code!,size:180,backgroundColor:Colors.white),SelectableText(code!),TextButton(onPressed:()=>Clipboard.setData(ClipboardData(text:code!)),child:const Text('Copy code'))],
         for(final item in s.devices)ListTile(leading:Icon(item['platform']=='android'?Icons.smartphone:Icons.computer),title:Text('${item['name']}${item['id']==s.deviceId?' (this device)':''}'),
           subtitle:Text('${item['platform']} • ${item['online']==true?'Online recently':'Offline'}'),
           trailing:item['id']==s.deviceId?null:IconButton(tooltip:'Remove device',icon:const Icon(Icons.link_off),onPressed:s.busy?null:()=>run(()async{if(await confirm('Revoke access for this device? Its existing offline copy will remain.'))await s.revoke(item['id'] as String); }))),
@@ -58,7 +62,7 @@ class _DeviceSettingsState extends State<DeviceSettings>{
         ListTile(leading:const Icon(Icons.lock),title:const Text('Lock now'),onTap:l.lock),
         ListTile(title:const Text('Disable app lock'),onTap:l.busy?null:()=>run(()async{final p=await password('Current password');if(p!=null)await l.disable(p);}))
       ],
-      const Text('App lock protects the interface, not the local data file. Do not treat it as full disk encryption.'),
+      const Text('Local workspace content is encrypted with a key in OS secure storage. App password is a separate UI lock, not full disk encryption.'),
       if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))
     ]));
   });
@@ -74,4 +78,16 @@ class _PasswordDialogState extends State<_PasswordDialog>{
     TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancel')),
     FilledButton(onPressed:()=>Navigator.pop(context,input.text),child:const Text('Confirm'))
   ]);
+}
+
+class PairScanner extends StatefulWidget{
+ const PairScanner({super.key});
+ @override State<PairScanner> createState()=>_PairScannerState();
+}
+class _PairScannerState extends State<PairScanner>{
+ bool done=false;
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Scan Tworivo pairing QR')),body:MobileScanner(onDetect:(capture){
+ if(done)return;
+ for(final b in capture.barcodes){final code=b.rawValue;if(code!=null&&RegExp(r'^[0-9a-f-]{36}\.[0-9a-f-]{72}\.[A-Za-z0-9_=-]{43,44}$',caseSensitive:false).hasMatch(code)){done=true;Navigator.pop(context,code);break;}}
+ }));
 }

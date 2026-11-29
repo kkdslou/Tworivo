@@ -22,7 +22,7 @@ void main(){
     expect(restored.exportIdeas(restored.ideas),contains('Project / Folder'));
     expect(restored.exportIdeas(restored.ideas),contains('## Prototype'));
     await restored.remove(restored.ideas.single.id);
-    expect(restored.ideas,isEmpty);
+    expect(restored.activeIdeas,isEmpty);
     store.dispose();restored.dispose();
   });
 }

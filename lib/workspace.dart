@@ -17,20 +17,25 @@ class Collection {
 class Idea {
   const Idea({required this.id, required this.title, required this.body,
     required this.updatedAt, this.collectionId, this.favorite = false,
-    this.status = IdeaStatus.idea});
+    this.status = IdeaStatus.idea, this.tags = const [], this.pinned = false, this.deletedAt, this.image, this.history = const []});
   final String id, title, body;
   final String? collectionId;
   final DateTime updatedAt;
   final bool favorite;
   final IdeaStatus status;
+  final List<String> tags;
+  final bool pinned;
+  final DateTime? deletedAt;
+  final String? image;
+  final List<Map<String,dynamic>> history;
   Map<String, dynamic> toJson() => {'id': id, 'title': title, 'body': body,
     'collectionId': collectionId, 'favorite': favorite, 'status': status.name,
-    'updatedAt': updatedAt.toUtc().toIso8601String()};
+    'updatedAt': updatedAt.toUtc().toIso8601String(), 'tags':tags,'pinned':pinned,'deletedAt':deletedAt?.toUtc().toIso8601String(),'image':image,'history':history};
   factory Idea.fromJson(Map<String, dynamic> j) => Idea(
     id: j['id'] as String, title: j['title'] as String, body: j['body'] as String,
     collectionId: j['collectionId'] as String?, favorite: j['favorite'] as bool,
     status: IdeaStatus.values.byName(j['status'] as String),
-    updatedAt: DateTime.parse(j['updatedAt'] as String));
+    updatedAt: DateTime.parse(j['updatedAt'] as String), tags:(j['tags'] as List? ?? []).cast<String>(),pinned:j['pinned']==true,deletedAt:j['deletedAt']==null?null:DateTime.parse(j['deletedAt'] as String),image:j['image'] as String?,history:(j['history'] as List? ?? []).map((e)=>Map<String,dynamic>.from(e as Map)).toList());
 }
 
 abstract class SnapshotRepository {
@@ -70,6 +75,18 @@ class WorkspaceStore extends ChangeNotifier {
   }
   Future<void> flush() => _pending;
   bool dark = true;
+  int accent = 0xff8976ea;
+  double blur=16, opacity=.12;
+  String language='en', background='aurora';
+  String? customBackground;
+  bool trayEnabled=false;
+  List<Idea> get trash => _ideas.where((i)=>i.deletedAt!=null).toList();
+  List<Idea> get activeIdeas => _ideas.where((i)=>i.deletedAt==null).toList();
+  Future<void> preferences({int? accentValue,double? blurValue,double? opacityValue,String? locale,String? backdrop,String? image,bool clearImage=false,bool? tray}) {
+    accent=accentValue??accent;blur=blurValue??blur;opacity=opacityValue??opacity;language=locale??language;background=backdrop??background;trayEnabled=tray??trayEnabled;
+    if(clearImage)customBackground=null;else if(image!=null)customBackground=image;
+    return persist();
+  }
   List<Idea> get ideas => List.unmodifiable(_ideas);
   List<Collection> get collections => List.unmodifiable(_collections);
   Future<void> load() async {
@@ -82,11 +99,12 @@ class WorkspaceStore extends ChangeNotifier {
     _collections..clear()..addAll(collections);
     syncBase=Map<String,dynamic>.from(j['syncBase'] as Map? ?? syncBase);
     dark = j['dark'] as bool? ?? true;
+    accent=j['accent'] as int? ?? accent;blur=(j['blur'] as num? ?? blur).toDouble().clamp(0.0,30.0).toDouble();opacity=(j['opacity'] as num? ?? opacity).toDouble().clamp(.05,.8).toDouble();language=j['language'] as String? ?? 'en';background=j['background'] as String? ?? 'aurora';customBackground=j['customBackground'] as String?;trayEnabled=j['trayEnabled']==true;
     notifyListeners();
   }
   Future<void> persist() {
     final snapshot = jsonEncode({'version':1, 'ideas':_ideas.map((e)=>e.toJson()).toList(),
-      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase});
+      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase,'accent':accent,'blur':blur,'opacity':opacity,'language':language,'background':background,'customBackground':customBackground,'trayEnabled':trayEnabled});
     _pending = _pending.then((_) async {
       try { await repository.write(snapshot); saveError = null; }
       catch (_) { saveError = 'Could not save locally. Retry before closing.'; }
@@ -102,9 +120,13 @@ class WorkspaceStore extends ChangeNotifier {
     return persist();
   }
   Future<void> saveIdea({String? id, required String title, required String body,
-    String? collectionId, bool favorite=false, IdeaStatus status=IdeaStatus.idea}) {
+    String? collectionId, bool favorite=false, IdeaStatus status=IdeaStatus.idea,List<String>? tags,bool? pinned,String? image,bool clearImage=false}) {
+    final old=_ideas.where((i)=>i.id==id).firstOrNull;
+    final history=<Map<String,dynamic>>[...?old?.history];
+    if(old!=null&&(old.title!=title.trim()||old.body!=body))history.insert(0,{'title':old.title,'body':old.body,'updatedAt':old.updatedAt.toIso8601String()});
+    if(history.length>10)history.removeRange(10,history.length);
     final idea = Idea(id:id ?? _uuid.v4(), title:title.trim(), body:body,
-      collectionId:collectionId, favorite:favorite, status:status, updatedAt:DateTime.now().toUtc());
+      collectionId:collectionId, favorite:favorite, status:status, updatedAt:DateTime.now().toUtc(),tags:tags??old?.tags??[],pinned:pinned??old?.pinned??false,image:clearImage?null:image??old?.image,history:history,deletedAt:old?.deletedAt);
     if (idea.title.isEmpty) return Future.value();
     _ideas.removeWhere((e)=>e.id==idea.id);
     _ideas.insert(0,idea);
@@ -112,12 +134,32 @@ class WorkspaceStore extends ChangeNotifier {
   }
   Future<void> toggleFavorite(Idea i) => saveIdea(id:i.id,title:i.title,body:i.body,
     collectionId:i.collectionId,favorite:!i.favorite,status:i.status);
-  Future<void> remove(String id) { _ideas.removeWhere((e)=>e.id==id); return persist(); }
+  Future<void> togglePin(Idea i)=>saveIdea(id:i.id,title:i.title,body:i.body,collectionId:i.collectionId,favorite:i.favorite,status:i.status,pinned:!i.pinned);
+  Future<void> _trashState(String id,DateTime? value) {
+    final n=_ideas.indexWhere((i)=>i.id==id);if(n<0)return Future.value();
+    final j=_ideas[n].toJson();j['deletedAt']=value?.toUtc().toIso8601String();j['updatedAt']=DateTime.now().toUtc().toIso8601String();_ideas[n]=Idea.fromJson(j);return persist();
+  }
+  Future<void> remove(String id)=>_trashState(id,DateTime.now().toUtc());
+  Future<void> restore(String id)=>_trashState(id,null);
+  Future<void> purge(String id){_ideas.removeWhere((i)=>i.id==id&&i.deletedAt!=null);return persist();}
+  Future<void> importIdeas(List<Idea> incoming) {
+    for(final i in incoming){final j=i.toJson();j['id']=_uuid.v4();j['collectionId']=null;j['deletedAt']=null;_ideas.add(Idea.fromJson(j));}
+    return persist();
+  }
+  Future<void> importBackup(Map<String,dynamic> data) {
+    final records=(data['ideas'] as List).map((e)=>Idea.fromJson(Map<String,dynamic>.from(e as Map))).toList();
+    final folders=(data['collections'] as List).map((e)=>Collection.fromJson(Map<String,dynamic>.from(e as Map))).toList();
+    final remap={for(final c in folders)c.id:_uuid.v4()};
+    for(final c in folders){_collections.add(Collection(remap[c.id]!,c.name,parentId:remap[c.parentId]));}
+    for(final i in records){final j=i.toJson();j['id']=_uuid.v4();j['collectionId']=remap[i.collectionId];_ideas.add(Idea.fromJson(j));}
+    return persist();
+  }
   List<Idea> filter({String? collectionId, bool favorites=false, String query=''}) {
     final children = _collections.where((c)=>c.parentId==collectionId).map((c)=>c.id).toSet();
     final q=query.trim().toLowerCase();
-    return _ideas.where((i)=>(collectionId==null || i.collectionId==collectionId || children.contains(i.collectionId))
-      && (!favorites || i.favorite) && ('${i.title} ${i.body}'.toLowerCase().contains(q))).toList();
+    final result=activeIdeas.where((i)=>(collectionId==null || i.collectionId==collectionId || children.contains(i.collectionId))
+      && (!favorites || i.favorite) && ('${i.title} ${i.body} ${i.tags.join(' ')}'.toLowerCase().contains(q))).toList();
+    result.sort((a,b)=>a.pinned!=b.pinned?(a.pinned?-1:1):b.updatedAt.compareTo(a.updatedAt));return result;
   }
   String collectionName(String? id) {
     for(final c in _collections) {
@@ -132,7 +174,7 @@ class WorkspaceStore extends ChangeNotifier {
     return items.map((i)=>[
       '${markdown ? '## ' : ''}${i.title}',
       'Project / folder: ${collectionName(i.collectionId)}',
-      'Status: ${i.status.name}', '', i.body
+      'Status: ${i.status.name}', if(i.tags.isNotEmpty)'Tags: ${i.tags.join(', ')}', '', i.body
     ].join('\n')).join(markdown?'\n\n---\n\n':'\n\n');
   }
 }
