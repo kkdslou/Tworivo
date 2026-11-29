@@ -1,62 +1,175 @@
 <div align="center">
   <img src="docs/banner.svg" alt="Tworivo — a space for your ideas" width="100%">
+  <br>
+  <strong>Think. Capture. Create.</strong>
+  <br>
+  <sub>Pomyśl. Zapisz. Stwórz.</sub>
+  <br><br>
 
-  <p><strong>Pomyśl. Zapisz. Stwórz.</strong><br>Think. Capture. Create.</p>
+  <a href="#development-status"><img src="https://img.shields.io/badge/version-0.7.1-9b87f5?style=for-the-badge" alt="Version 0.7.1"></a>
+  <img src="https://img.shields.io/badge/status-source%20preview-6c5ca9?style=for-the-badge" alt="Source preview">
+  <a href="https://flutter.dev/"><img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter"></a>
+  <a href="https://developers.cloudflare.com/workers/"><img src="https://img.shields.io/badge/Cloudflare-F48120?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare"></a>
 
-  ![Stage](https://img.shields.io/badge/stage-early_development-8b7cf6?style=flat-square)
-  ![Flutter](https://img.shields.io/badge/Flutter-Dart-54C5F8?style=flat-square)
-  ![Platforms](https://img.shields.io/badge/targets-Windows%20%7C%20Android%20%7C%20Linux-6055a5?style=flat-square)
+  <br>
 
-  [Features](#features) · [Roadmap](#roadmap) · [Development](#development) · [Support](#support) · [Telegram](https://t.me/kkdslouprojects)
+  <a href="#features">Features</a> · <a href="#platforms">Platforms</a> · <a href="#synchronization">Sync</a> · <a href="#development-status">Roadmap</a> · <a href="#getting-started">Development</a> · <a href="#community">Community</a>
+
+  <br><br>
+
+  <a href="https://t.me/kkdslouprojects"><img src="https://img.shields.io/badge/Telegram-Project%20updates-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram channel"></a>
+  <a href="https://send.monobank.ua/jar/A2U3KDAYw"><img src="https://img.shields.io/badge/monobank-Support%20the%20developer-171717?style=for-the-badge" alt="Optional donation"></a>
 </div>
 
-## About
+---
 
-Tworivo is a personal workspace for ideas, notes and creative projects. Capture a thought on any device, organize it into folders, and prepare selected ideas for your favorite AI assistant. Inspired by the Polish word *tworzyć* — to create.
+## A little space for your next big idea.
 
-The goal is a free, distraction-free workspace with a translucent Glass interface and offline-first architecture.
+Tworivo is a free-to-use personal workspace in development for ideas, notes, creative projects and everything in between. Its name is inspired by the Polish word *tworzyć* — to create.
 
-> **0.7.0 — source preview.** Windows, Android and Linux runners, Flutter builds, real-device sync tests and production review are pending. No installer yet.
+Write on your PC, continue on your phone, organize a project and share only the ideas you choose. A Glass-inspired interface keeps the focus on your work.
+
+> [!NOTE]
+> **Source preview v0.7.1.** No installers are available yet. The Cloudflare Worker has been uploaded and its public subdomain enabled; public HTTP health and real-device synchronization have not yet been verified. Native platform runners and Flutter tests remain pending.
+
+<div align="center">
+  <img src="docs/workspace-preview.svg" width="100%" alt="Illustrated design concept showing the Tworivo workspace, project navigation, note editor, and mobile layout">
+  <br><sub>Illustrated interface concept — not a screenshot of a running build.</sub>
+</div>
 
 ## Features
 
-| Feature | Status |
-| --- | --- |
-| Glass interface with adaptive navigation and light/dark themes | Initial implementation |
-| Create, edit, delete, favorite and search ideas | Initial implementation |
-| Projects and folders | Initial implementation |
-| Copy individual, selected or visible ideas as Markdown | Initial implementation |
-| Encrypted SQLite local storage | Source implementation |
-| Device pairing, encrypted offline sync | Source implementation; server configuration required |
-| App password and OS-native authentication | Prototype, platform setup required |
-| Accounts and recovery | Planned |
-| Markdown editor, images, tags, pins, trash, history and templates | Source implementation |
-| Native share, TXT/MD/JSON, import and manual backup | Source implementation |
-| AI copy and open (ChatGPT / Claude / Gemini) | Source implementation |
-| Glass customization, backgrounds, partial EN/UK/PL | Source implementation |
-| Desktop tray and quick capture | Source implementation; native testing pending |
-| Shared links with access controls | Planned |
+<table>
+<tr>
+<td width="50%" valign="top">
 
-AI handoff copies selected content and opens the chosen service; nothing is submitted automatically. Exported files and backups are plaintext. Keep them private.
+### Your creative workspace
 
-## Roadmap
+- Projects, folders and ideas
+- Search, tags and favorites
+- Pin important ideas
+- Idea status and templates
+- Trash with manual restore and permanent deletion
 
-- **0.1 — Foundation:** local workspace, editing, organization and AI-ready copy.
-- **0.2 — Sync:** one-time device pairing, offline snapshot merge, device management and local app lock (prototype).
-- **0.3 — Reliability:** encrypted SQLite and encrypted sync protocol.
-- **0.4 — Editor:** Markdown, tags, images, pins, trash, history and templates.
-- **0.5 — Sharing:** native sharing, TXT/MD/JSON exports, imports and AI handoff.
-- **0.6 — Appearance:** Glass controls, colors, backgrounds and initial translations.
-- **0.7 — Desktop background:** system tray, quick capture and sync controls.
-- **0.8 — Platforms:** native runners and real-device tests.
-- **0.9 — Polish:** automated backups, recovery, bug fixes and updates.
-- **1.0 — Release:** stable installers and production security review.
+</td>
+<td width="50%" valign="top">
 
-## Development
+### An editor built for ideas
 
-Install Flutter (stable) and the native development prerequisites for your platform from [docs.flutter.dev](https://docs.flutter.dev/get-started/install).
+- Markdown formatting and preview
+- Headings, lists and checklists
+- Image attachment support
+- Last 10 title/body edit versions
+- Templates for games, apps and websites
 
-The repository currently contains the shared Dart source, not generated native platform runners. To initialize them locally:
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Share what matters
+
+- Copy one, selected or all active ideas
+- Export TXT, Markdown and JSON
+- Import files and create manual backups
+- Copy and open ChatGPT, Claude or Gemini
+- Native share where supported
+
+</td>
+<td valign="top">
+
+### Make it yours
+
+- Light and dark themes
+- Adjustable Glass blur and opacity
+- Six accent colors
+- Custom backgrounds
+- Initial English, Ukrainian and Polish translations
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Connected and offline
+
+- One-time pairing codes and QR
+- Automatic sync attempts on reconnect
+- Encrypted local SQLite snapshots
+- Conflict copies for concurrent edits
+- Connected device management
+
+</td>
+<td valign="top">
+
+### Quick access and privacy
+
+- Local app password
+- OS-native authentication where supported
+- Desktop tray and close-to-tray option
+- Ctrl + Shift + N quick capture
+- Lock and sync controls
+
+</td>
+</tr>
+</table>
+
+All items above describe source implementations, not certified platform compatibility. AI handoff copies your selected content to the clipboard and opens the service; nothing is submitted automatically.
+
+## Platforms
+
+| Platform | Distribution | Current status |
+| :--- | :--- | :--- |
+| Windows | EXE / installer (planned) | Native runner and testing pending |
+| Android | APK (planned) | Native runner and testing pending |
+| Linux | Native package (planned) | Native runner and testing pending |
+
+One Flutter codebase; platform-specific setup is described in [Platform notes](docs/platforms.md). No GitHub Actions workflow has been added or run for this update.
+
+## Synchronization
+
+<div align="center">
+  <img src="docs/sync-diagram.svg" width="100%" alt="Windows, Android and Linux communicate via encrypted snapshots through the Cloudflare sync relay">
+</div>
+
+The architecture is designed for devices on different internet connections, including Wi-Fi and mobile data. Ideas remain local when offline, then the client attempts to merge changes on reconnection or resume. While the app is running, it also polls periodically. Android background execution is not yet guaranteed.
+
+| Layer | Design |
+| :--- | :--- |
+| Local storage | SQLite + AES-256-GCM encrypted payload |
+| Sync | HTTPS + client-side AES-GCM encrypted snapshots |
+| Pairing | Expiring, single-use invitation and local workspace key |
+| Server | Cloudflare Workers + SQLite Durable Object per workspace |
+| Access | Per-device credentials, revocation and request rate limits |
+
+**Beta endpoint:** `https://tworivo-sync.eraweb.workers.dev`  
+**Health route:** [`/health`](https://tworivo-sync.eraweb.workers.dev/health) · Public reachability not yet verified.
+
+Security boundaries matter: device metadata is visible to the relay, local keys depend on the OS keychain, and app lock is an interface gate rather than password-bound disk encryption. Exported files and manual backups are plaintext. Do not share a pairing code or use this preview as your only copy of important data.
+
+[Server setup](server/README.md) · [Architecture](docs/architecture.md) · [Security policy](SECURITY.md)
+
+## Development status
+
+| Version | Milestone | Status |
+| :--- | :--- | :--- |
+| 0.1 | Foundation | Source committed |
+| 0.2 | Pairing and app lock | Source committed |
+| 0.3 | Encrypted storage and sync | Source committed |
+| 0.4 | Editor and idea organization | Source committed |
+| 0.5 | Sharing, import and export | Source committed |
+| 0.6 | Glass personalization | Source committed |
+| 0.7 | Desktop tray and quick capture | Source committed |
+| **0.7.1** | **Cloudflare relay and project polish** | **Worker uploaded; integration pending** |
+| 0.8 | Native platform setup and tests | Next |
+| 0.9 | Recovery, localization, polish and updates | Planned |
+| 1.0 | Public release | Planned |
+
+[Full changelog](CHANGELOG.md)
+
+## Getting started
+
+This repository currently contains shared Flutter source code. Install the stable Flutter SDK and native prerequisites for your operating system first.
 
 ```sh
 git clone https://github.com/kkdslou/Tworivo.git
@@ -67,29 +180,47 @@ flutter analyze
 flutter test
 ```
 
-If scaffolding changes tracked files, review the diff and retain the project's custom source and configuration. Run locally with `flutter run -d windows`, `flutter run -d linux` or an available Android device ID. Native SDKs must be installed on the corresponding host.
+Review generated files before running; keep the existing custom source and project configuration. Configure Android permissions, native authentication and Linux desktop dependencies as documented in [Platform notes](docs/platforms.md).
 
-CI builds and release packaging are intentionally deferred. No automatic GitHub Actions workflow is included.
+For a local development run after platform setup:
 
-## Architecture
+```sh
+flutter run -d windows
+```
 
-- Flutter + Dart: shared responsive interface.
-- Local repository: encrypted snapshot in SQLite, with key in OS secure storage and migration from old preferences.
-- Sync prototype: AES-GCM encrypted snapshots, authenticated HTTPS relay, per-device credentials, revision compare-and-swap and three-way snapshot merging. See [server setup](server/README.md).
-- No embedded API secrets or automatic AI uploads. App-lock verifier, device token and encryption keys use OS secure storage. App password protects the interface; it is not a full disk encryption key.
+Use `-d linux` or an Android device ID on the corresponding host. The relay URL is a configurable build-time setting; `--dart-define=TWORIVO_SYNC_URL=` disables network sync for local-only testing. No release packaging is performed automatically.
 
-See [architecture notes](docs/architecture.md).
+## Repository
 
-## Support
+```text
+Tworivo/
+├── assets/              Tray icons
+├── docs/                Design, architecture and platform notes
+├── lib/                 Flutter application and local services
+├── server/              Cloudflare synchronization relay
+├── test/                Workspace, merge and encryption tests
+├── CHANGELOG.md         Version history
+├── CONTRIBUTING.md      Development and testing guide
+├── SECURITY.md          Security reporting and known limitations
+└── README.md
+```
 
-Tworivo is intended to be free to use. Donations are completely optional.
+## Community
 
-[![Support the developer](https://img.shields.io/badge/Support%20the%20developer-monobank-171717?style=for-the-badge)](https://send.monobank.ua/jar/A2U3KDAYw)
+Tworivo is intended to remain free to use, with optional support from the community.
 
-[![Telegram projects](https://img.shields.io/badge/Telegram-Developer%20projects-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/kkdslouprojects)
-
-Follow the developer's [project channel](https://t.me/kkdslouprojects) for news and updates.
+<div align="center">
+  <a href="https://t.me/kkdslouprojects"><img src="https://img.shields.io/badge/Follow%20the%20projects-Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Follow the developer's projects"></a>
+  <a href="https://send.monobank.ua/jar/A2U3KDAYw"><img src="https://img.shields.io/badge/Support%20development-monobank-171717?style=for-the-badge" alt="Voluntary monobank donations"></a>
+  <a href="https://github.com/kkdslou/Tworivo/issues"><img src="https://img.shields.io/badge/Feedback-GitHub%20Issues-444444?style=for-the-badge&logo=github" alt="GitHub Issues"></a>
+</div>
 
 ## License
 
-A source-code license has not yet been selected. Public repository access does not itself grant redistribution rights.
+A source-code license has not yet been selected. Public repository access does not itself grant permission to redistribute the code.
+
+---
+
+<div align="center">
+  <strong>Tworivo</strong> · Your ideas. Your space.
+</div>

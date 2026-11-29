@@ -11,9 +11,12 @@ export default {
     const url=new URL(request.url); if(request.method==='GET'&&url.pathname==='/health')return json({ok:true,protocol:2});
     const match=url.pathname.match(/^\/v2\/([0-9a-f-]{36})\/(create|join|state|push|invite|revoke|rename)$/i);
     if(request.method!=='POST'||!match||!uuid.test(match[1]))return json({error:'Not found'},404);
-    if(!request.headers.get('Authorization')?.startsWith('Bearer '))return json({error:'Unauthorized'},401);
-    if(env.RATE_LIMIT){const result=await env.RATE_LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'unknown'});if(!result.success)return json({error:'Rate limited'},429);}
-    return env.WORKSPACES.get(env.WORKSPACES.idFromName(match[1])).fetch(request);
+    if(!secret.test(request.headers.get('Authorization')?.replace(/^Bearer /,'')||'')||!request.headers.get('Authorization')?.startsWith('Bearer '))return json({error:'Unauthorized'},401);
+    if(!env.RATE_LIMIT||!env.CREATE_LIMIT)return json({error:'Relay configuration incomplete'},503);
+    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+    if(!(await env.RATE_LIMIT.limit({key:ip})).success)return json({error:'Rate limited'},429);
+    if(match[2]==='create'&&!(await env.CREATE_LIMIT.limit({key:ip})).success)return json({error:'Creation rate limited'},429);
+    return env.WORKSPACES.get(env.WORKSPACES.idFromName(match[1].toLowerCase())).fetch(request);
   }
 };
 export class Workspace extends DurableObject {
@@ -54,8 +57,9 @@ export class Workspace extends DurableObject {
       }
       const current=state.devices[raw.device];
       if(!current||current.tokenHash!==tokenHash)return json({error:'Unauthorized'},401);
-      current.lastSeen=now;
-      if(action==='state'){save();return json({revision:state.revision,snapshot:state.snapshot,devices:info()});}
+      const presenceChanged=now-current.lastSeen>=15000;
+      if(presenceChanged||action!=='state')current.lastSeen=now;
+      if(action==='state'){if(presenceChanged)save();return json({revision:state.revision,snapshot:state.snapshot,devices:info()});}
       if(action==='push'){
         if(raw.revision!==state.revision)return json({error:'Revision conflict'},409);
         if(!validSnapshot(raw.snapshot))return json({error:'Invalid snapshot'},400);

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<title>Tworivo workspace illustration</title>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#13172b"/><stop offset="1" stop-color="#29203f"/></linearGradient><linearGradient id="g" x2="1" y2="1"><stop stop-color="#eee7ff" stop-opacity=".12"/><stop offset="1" stop-color="#eee7ff" stop-opacity=".035"/></linearGradient></defs>
+<rect width="1200" height="630" rx="26" fill="url(#bg)"/><circle cx="927" cy="90" r="235" fill="#a991f0" opacity=".07"/>
+<g font-family="Arial,Helvetica,sans-serif">
+<rect x="35" y="32" width="860" height="540" rx="22" fill="#171a30" stroke="#a897e4" stroke-opacity=".5"/>
+<path d="M35 72H895" stroke="#b4a4e6" stroke-opacity=".25"/><circle cx="56" cy="52" r="4" fill="#a88ff3"/><circle cx="70" cy="52" r="4" fill="#71688b"/><circle cx="84" cy="52" r="4" fill="#71688b"/><text x="465" y="57" text-anchor="middle" font-size="13" fill="#ddd5f5">Tworivo</text>
+<rect x="49" y="86" width="218" height="472" rx="17" fill="url(#g)" stroke="#d5c9ff" stroke-opacity=".13"/>
+<rect x="65" y="103" width="36" height="36" rx="10" fill="#9477e9"/><path d="M74 113H92V117H85V130H81V117H74Z" fill="white"/><text x="111" y="128" font-size="22" font-weight="bold" fill="#fff">Tworivo</text>
+<text x="67" y="171" font-size="10" letter-spacing="1.6" fill="#9d96b7">WORKSPACE</text>
+<rect x="61" y="182" width="194" height="39" rx="10" fill="#9275ef" fill-opacity=".24"/>
+<g fill="#ebe6fa" font-size="14"><text x="80" y="207">◈  All ideas</text><text x="80" y="246">☆  Favorites</text><text x="80" y="284">▢  Trash</text></g>
+<text x="67" y="324" font-size="10" letter-spacing="1.6" fill="#9d96b7">PROJECTS</text>
+<g fill="#ddd5f5" font-size="14"><text x="80" y="354">▱  Game concepts</text><text x="80" y="389">▱  App ideas</text><text x="80" y="424">▱  Websites</text><text x="80" y="483">⊕  Appearance</text><text x="80" y="520">▣  Devices &amp; security</text></g>
+<rect x="281" y="86" width="600" height="114" rx="17" fill="url(#g)" stroke="#d5c9ff" stroke-opacity=".13"/>
+<text x="302" y="121" font-size="25" fill="#fff" font-weight="bold">All ideas</text>
+<rect x="750" y="100" width="112" height="34" rx="10" fill="#9275ef"/><text x="806" y="122" text-anchor="middle" font-size="13" fill="white">+ New idea</text>
+<rect x="302" y="145" width="560" height="36" rx="9" fill="#fff" fill-opacity=".06"/><text x="319" y="168" font-size="13" fill="#a7a0bd">Search ideas...</text>
+<g fill="url(#g)" stroke="#d5c9ff" stroke-opacity=".15"><rect x="281" y="213" width="600" height="103" rx="15"/><rect x="281" y="327" width="600" height="103" rx="15"/><rect x="281" y="441" width="600" height="103" rx="15"/></g>
+<g fill="#f3efff" font-size="19" font-weight="bold"><text x="306" y="242">Game concept</text><text x="306" y="357">My next app</text><text x="306" y="471">Portfolio redesign</text></g>
+<g fill="#bdb5d1" font-size="13"><text x="306" y="265">A colorful world with a unique art direction.</text><text x="306" y="380">A small tool that makes everyday work easier.</text><text x="306" y="494">A clean layout with a translucent navigation bar.</text></g>
+<g fill="#a58bf4" fill-opacity=".20"><rect x="306" y="279" width="72" height="23" rx="11"/><rect x="306" y="394" width="83" height="23" rx="11"/><rect x="306" y="508" width="65" height="23" rx="11"/></g>
+<g fill="#d8cbff" font-size="11"><text x="321" y="295">Concept</text><text x="321" y="410">Development</text><text x="321" y="524">Design</text></g>
+<g fill="#aaa0cc" font-size="17"><text x="832" y="242">☆</text><text x="832" y="357">☆</text><text x="832" y="471">☆</text></g>
+<rect x="920" y="102" width="245" height="470" rx="34" fill="#171a30" stroke="#c1aefb" stroke-opacity=".65" stroke-width="2"/>
+<rect x="932" y="115" width="221" height="444" rx="25" fill="url(#g)"/>
+<rect x="1009" y="124" width="68" height="8" rx="4" fill="#111325"/>
+<text x="946" y="167" font-size="18" fill="#f2edff" font-weight="bold">All ideas</text>
+<rect x="1097" y="145" width="40" height="29" rx="9" fill="#9275ef"/><text x="1117" y="165" text-anchor="middle" font-size="19" fill="white">+</text>
+<rect x="945" y="187" width="195" height="30" rx="9" fill="#fff" fill-opacity=".08"/><text x="955" y="207" font-size="11" fill="#b1a8c8">Search ideas...</text>
+<g fill="url(#g)" stroke="#c7b8ff" stroke-opacity=".2"><rect x="945" y="229" width="195" height="79" rx="12"/><rect x="945" y="318" width="195" height="79" rx="12"/><rect x="945" y="407" width="195" height="79" rx="12"/></g>
+<g fill="#efe9ff" font-size="14" font-weight="bold"><text x="956" y="251">Game concept</text><text x="956" y="340">My next app</text><text x="956" y="429">Portfolio redesign</text></g>
+<g fill="#b4aacd" font-size="11"><text x="956" y="272">A colorful world...</text><text x="956" y="361">A small tool...</text><text x="956" y="450">A clean layout...</text></g>
+<rect x="944" y="501" width="197" height="42" rx="12" fill="#9275ef" fill-opacity=".20"/>
+<g fill="#ddd5f5" font-size="10" text-anchor="middle"><text x="977" y="526">Ideas</text><text x="1043" y="526">Projects</text><text x="1108" y="526">Settings</text></g>
+<text x="600" y="605" text-anchor="middle" font-size="12" letter-spacing="2" fill="#b2a8d3">DESKTOP + MOBILE  /  ILLUSTRATED DESIGN CONCEPT</text>
+</g>
+</svg>

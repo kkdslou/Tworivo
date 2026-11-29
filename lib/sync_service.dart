@@ -19,7 +19,7 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
   final WorkspaceStore store;
   final _secure=const FlutterSecureStorage();
   final _client=http.Client();
-  static const endpoint=String.fromEnvironment('TWORIVO_SYNC_URL');
+  static const endpoint=String.fromEnvironment('TWORIVO_SYNC_URL', defaultValue:'https://tworivo-sync.eraweb.workers.dev');
   static const _key='tworivo.device.v2';
   String get _workspaceKey=>_session!['key'] as String;
   String get _aad=>'tworivo-sync-v2:'+(_session!['space'] as String);
