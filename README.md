@@ -236,3 +236,8 @@ A source-code license has not yet been selected. Public repository access does n
 <div align="center">
   <strong>Tworivo</strong> · Your ideas. Your space.
 </div>
+
+
+## Advanced workspace preview
+
+See [combined preview features and limitations](docs/advanced-update.md). The installer is unsigned; platform builds and live collaboration still require validation. [Website source](site/index.html) · [Official releases](https://github.com/kkdslou/Tworivo/releases).

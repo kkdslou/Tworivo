@@ -1,0 +1,35 @@
+{
+  "format": "tworivo-catalog-v1",
+  "themes": [
+    {
+      "name": "Forest glass",
+      "appearance": {
+        "themeChoice": "dark",
+        "background": "forest",
+        "accent": 4284279650,
+        "panelStyle": "glass",
+        "cornerRadius": 18
+      }
+    },
+    {
+      "name": "Sunrise studio",
+      "appearance": {
+        "themeChoice": "light",
+        "background": "sunset",
+        "accent": 4293036097,
+        "panelStyle": "minimal",
+        "cornerRadius": 14
+      }
+    }
+  ],
+  "templates": [
+    {
+      "name": "Release checklist",
+      "body": "## Objective\n\n## Scope\n\n## QA\n- [ ] Test core features\n- [ ] Verify data migration\n- [ ] Prepare release notes\n\n## Release\n- [ ] Publish builds\n- [ ] Review feedback"
+    },
+    {
+      "name": "Creative sprint",
+      "body": "## Brief\n\n## Ideas\n\n## Milestones\n- [ ] Plan\n- [ ] Prototype\n- [ ] Review\n\n## Retrospective"
+    }
+  ]
+}

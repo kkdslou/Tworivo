@@ -15,7 +15,7 @@ import 'workspace.dart';
 import 'vault.dart';
 import 'app_lock.dart';
 
-const appVersion='0.16.3';
+const appVersion='0.25.0';
 const releases='https://github.com/kkdslou/Tworivo/releases';
 bool newer(String version){
  final m=RegExp(r'^v?(\d+)\.(\d+)\.(\d+)(?:-preview)?$').firstMatch(version);

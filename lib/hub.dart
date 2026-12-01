@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:uuid/uuid.dart';
+import 'package:http/http.dart' as http;
 import 'appearance.dart';
 import 'workspace.dart';
 import 'file_tools.dart';
@@ -22,6 +23,7 @@ class HubPage extends StatefulWidget{
 class _HubPageState extends State<HubPage>{
  WorkspaceStore get s=>widget.store;
  String? left,right,activeSpace,focusId;
+ List<Map<String,dynamic>> onlineThemes=[],onlineTemplates=[];bool catalogLoading=false;String? catalogError;
  List<String> get widgets=>(s.hubSettings['widgets'] as List? ?? []).whereType<String>().where(widgetNames.contains).toList();
  Future<void> run(Future<void> Function() fn)async{try{await fn();}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to complete operation. Check file or network.')));}}
  @override Widget build(BuildContext context)=>ListenableBuilder(listenable:s,builder:(context,_){
@@ -55,11 +57,24 @@ class _HubPageState extends State<HubPage>{
  Future<void> saveTheme()async{final name=await hubPrompt(context,'Theme name');if(name==null||name.isEmpty)return;await s.hubPrefs({'themes':[...hubEntries(s,'themes'),{'name':name,'appearance':s.appearanceSettings}]});}
  Future<void> useTemplate(Map<String,dynamic> item)async{final name=await hubPrompt(context,'New project name',initial:item['name'] as String);if(name==null||name.isEmpty)return;await s.createProjectFromTemplate(name,item['body'] as String);}
  Future<void> exportItem(Map<String,dynamic> item,bool theme)=>FileTools.save(theme?'tworivo-theme.json':'tworivo-template.json',jsonEncode({'format':theme?'tworivo-theme-v1':'tworivo-template-v1',...item}));
+ Future<void> refreshCatalog()async{
+  if(catalogLoading)return;setState(()=>catalogLoading=true);
+  try{
+   final r=await http.get(Uri.parse('https://raw.githubusercontent.com/kkdslou/Tworivo/main/site/catalog.json')).timeout(const Duration(seconds:12));
+   if(r.statusCode!=200||r.bodyBytes.length>128000)throw const FormatException('Catalog unavailable');
+   final j=jsonDecode(r.body) as Map;if(j['format']!='tworivo-catalog-v1')throw const FormatException('Invalid catalog');
+   final themes=(j['themes'] as List).whereType<Map>().where((x)=>x['name'] is String&&x['appearance'] is Map).take(50).map((x)=>{'name':x['name'],'appearance':x['appearance']}).toList();
+   final templates=(j['templates'] as List).whereType<Map>().where((x)=>x['name'] is String&&x['body'] is String).take(50).map((x)=>{'name':x['name'],'body':x['body']}).toList();
+   if(mounted)setState((){onlineThemes=themes;onlineTemplates=templates;catalogError=null;});
+  }catch(_){if(mounted)setState(()=>catalogError='Catalog could not be loaded. Local items remain available.');}finally{if(mounted)setState(()=>catalogLoading=false);}
+ }
  Widget market()=>ListView(children:[
-  const Text('Free starter catalog and local user creations. Share JSON files with friends.'),
+  const Text('Free starter catalog, curated community items and local user creations. Share JSON files with known collaborators.'),
+  OutlinedButton.icon(onPressed:catalogLoading?null:refreshCatalog,icon:const Icon(Icons.cloud_download_outlined),label:Text(catalogLoading?'Loading catalog…':'Load official community catalog')),
+  if(catalogError!=null)Text(catalogError!),
   Wrap(spacing:8,runSpacing:8,children:[FilledButton(onPressed:()=>run(createTemplate),child:const Text('Create template')),OutlinedButton(onPressed:()=>run(saveTheme),child:const Text('Save current theme')),OutlinedButton(onPressed:()=>run(importItem),child:const Text('Import shared item'))]),
-  card('Themes',Column(children:[for(final item in [...starterThemes,...hubEntries(s,'themes')])ListTile(leading:const Icon(Icons.palette_outlined),title:Text(item['name'] as String),onTap:()=>s.customize(Map<String,dynamic>.from(item['appearance'] as Map)),trailing:IconButton(tooltip:'Export theme',onPressed:()=>run(()=>exportItem(item,true)),icon:const Icon(Icons.download)))])),
-  card('Project templates',Column(children:[for(final item in [...starterTemplates,...hubEntries(s,'templates')])ListTile(leading:const Icon(Icons.dashboard_customize),title:Text(item['name'] as String),onTap:()=>run(()=>useTemplate(item)),trailing:IconButton(tooltip:'Export template',onPressed:()=>run(()=>exportItem(item,false)),icon:const Icon(Icons.download)))]))
+  card('Themes',Column(children:[for(final item in [...starterThemes,...onlineThemes,...hubEntries(s,'themes')])ListTile(leading:const Icon(Icons.palette_outlined),title:Text(item['name'] as String),onTap:()=>s.customize(Map<String,dynamic>.from(item['appearance'] as Map)),trailing:IconButton(tooltip:'Export theme',onPressed:()=>run(()=>exportItem(item,true)),icon:const Icon(Icons.download)))])),
+  card('Project templates',Column(children:[for(final item in [...starterTemplates,...onlineTemplates,...hubEntries(s,'templates')])ListTile(leading:const Icon(Icons.dashboard_customize),title:Text(item['name'] as String),onTap:()=>run(()=>useTemplate(item)),trailing:IconButton(tooltip:'Export template',onPressed:()=>run(()=>exportItem(item,false)),icon:const Icon(Icons.download)))]))
  ]);
  Future<void> addSpace()async{final name=await hubPrompt(context,'Workspace name');if(name==null||name.isEmpty)return;final id=const Uuid().v4();await s.hubPrefs({'spaces':[...hubEntries(s,'spaces'),{'id':id,'name':name,'notes':<dynamic>[]}]});if(mounted)setState(()=>activeSpace=id);}
  Future<void> spaceNote(Map<String,dynamic> space,[Map<String,dynamic>? old])async{final text=await hubPrompt(context,'Workspace note',initial:old?['body'] as String? ?? '',lines:7);if(text==null||text.isEmpty)return;final all=hubEntries(s,'spaces');final index=all.indexWhere((x)=>x['id']==space['id']);if(index<0)return;final notes=(all[index]['notes'] as List).whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();notes.removeWhere((x)=>x['id']==old?['id']);notes.add({'id':old?['id']??const Uuid().v4(),'body':text});all[index]['notes']=notes;await s.hubPrefs({'spaces':all});}

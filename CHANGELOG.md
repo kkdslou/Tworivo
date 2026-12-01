@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.0 — Combined advanced preview
+- Advanced task planning: priorities, checklists, dependencies, repeat-on-completion and Gantt.
+- Project tabs, reorderable tool navigation, project icons, startup destination and compact window.
+- Local profile/contact labels, shared document comments, assignment and save history.
+- Declarative rules, extension manifests, Pomodoro, PDF export/import as attachment, optional localhost AI connector.
+- Curated catalog, website source and Android/Linux preview pipelines.
+- Preview limitations and compatibility: see docs/advanced-update.md. Not a stable 1.0 release.
+
+
 ## 0.16.3 — Clipped glass navigation
 - Local clipped Material surfaces keep list tile ink and borders within panels.
 - Scrolling navigation rows own their ink, use consistent spacing and stay inside a hard-clipped viewport.

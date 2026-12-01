@@ -30,6 +30,11 @@ class Idea {
   final String? image;
   final List<Map<String,dynamic>> history;
   final Map<String,dynamic> extra;
+  String get priority=>const ['low','normal','high','urgent'].contains(extra['priority'])?extra['priority'] as String:'normal';
+  DateTime? get start=>DateTime.tryParse(extra['start']?.toString()??'')?.toLocal();
+  List<Map<String,dynamic>> get subtasks=>(extra['subtasks'] is List?(extra['subtasks'] as List):const []).whereType<Map>().map((x)=>Map<String,dynamic>.from(x)).toList();
+  List<String> get dependencies=>(extra['dependencies'] is List?(extra['dependencies'] as List):const []).whereType<String>().toList();
+  String get recurrence=>const ['daily','weekly','monthly'].contains(extra['recurrence'])?extra['recurrence'] as String:'none';
   DateTime? get due=>DateTime.tryParse(extra['due']?.toString()??'')?.toLocal();
   List<String> get links=>(extra['links'] as List? ?? []).whereType<String>().toList();
   List<Map<String,dynamic>> get attachments=>(extra['attachments'] as List? ?? []).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
@@ -123,7 +128,54 @@ class WorkspaceStore extends ChangeNotifier {
   List<Idea> get archivedIdeas=>activeIdeas.where((i)=>isArchived(i.collectionId)).toList();
   Future<void> archive(String id,bool value){final n=_collections.indexWhere((c)=>c.id==id);if(n<0)return Future.value();final c=_collections[n];_collections[n]=Collection(c.id,c.name,parentId:c.parentId,archived:value);return persist();}
   Future<void> patchIdea(String id,Map<String,dynamic> patch){final n=_ideas.indexWhere((i)=>i.id==id);if(n<0)return Future.value();final j=_ideas[n].toJson();j['extra']={..._ideas[n].extra,...patch};j['updatedAt']=DateTime.now().toUtc().toIso8601String();_ideas[n]=Idea.fromJson(j);return persist();}
-  Future<void> changeStatus(Idea i,IdeaStatus value)=>saveIdea(id:i.id,title:i.title,body:i.body,collectionId:i.collectionId,favorite:i.favorite,status:value);
+  Idea? byId(String id)=>_ideas.where((x)=>x.id==id).firstOrNull;
+  bool isBlocked(Idea i)=>i.dependencies.any((id){final dep=byId(id);return dep==null||dep.deletedAt!=null||dep.status!=IdeaStatus.done;});
+  bool canDepend(String source,String target){
+    if(source==target||byId(target)==null)return false;
+    final seen=<String>{};final stack=[target];
+    while(stack.isNotEmpty){final id=stack.removeLast();if(id==source)return false;if(seen.add(id))stack.addAll(byId(id)?.dependencies??const <String>[]);}
+    return true;
+  }
+  Future<void> setDependencies(String id,List<String> values){
+    final unique=values.toSet().toList();
+    if(unique.any((v)=>!canDepend(id,v)))throw StateError('Circular or missing dependency');
+    return patchIdea(id,{'dependencies':unique});
+  }
+  DateTime nextOccurrence(DateTime date,String recurrence){
+    if(recurrence=='monthly'){final first=DateTime(date.year,date.month+1,1);final last=DateTime(first.year,first.month+1,0).day;return DateTime(first.year,first.month,date.day.clamp(1,last).toInt(),date.hour,date.minute,date.second);}
+    return DateTime(date.year,date.month,date.day+(recurrence=='weekly'?7:1),date.hour,date.minute,date.second);
+  }
+  Future<void> changeStatus(Idea i,IdeaStatus value)async{
+    final current=byId(i.id);if(current==null||current.deletedAt!=null||current.status==value)return;
+    if(value==IdeaStatus.done&&isBlocked(current))throw StateError('Complete dependencies first');
+    final j=current.toJson();j['status']=value.name;j['updatedAt']=DateTime.now().toUtc().toIso8601String();
+    final extra={...current.extra};
+    // Declarative local rules: only fixed, non-executable actions.
+    for(final rule in (hubSettings['rules'] as List? ?? []).whereType<Map>()){
+      if(rule['enabled']!=true||rule['status']!=value.name)continue;
+      if(rule['action']=='pin')j['pinned']=true;
+      if(rule['action']=='favorite')j['favorite']=true;
+      if(rule['action']=='tag'&&rule['value'] is String){j['tags']={...(j['tags'] as List).whereType<String>(),rule['value'] as String}.toList();}
+    }
+    j['extra']=extra;_ideas[_ideas.indexWhere((x)=>x.id==i.id)]=Idea.fromJson(j);
+    if(value==IdeaStatus.done&&current.recurrence!='none'&&current.due!=null){
+      // Idempotent per source occurrence across synced devices.
+      final nextId=const Uuid().v5(Uuid.NAMESPACE_URL,'tworivo:repeat:'+current.id);
+      if(byId(nextId)==null){
+        var due=nextOccurrence(current.due!,current.recurrence);
+        final now=DateTime.now();for(var step=0;due.isBefore(now)&&step<5000;step++){due=nextOccurrence(due,current.recurrence);}
+        if(!due.isBefore(now)){
+          final next={...current.toJson(),'id':nextId,'status':IdeaStatus.planned.name,'updatedAt':DateTime.now().toUtc().toIso8601String(),'history':<dynamic>[],
+            'extra':{...extra,'due':due.toUtc().toIso8601String(),'start':current.start==null?null:due.subtract(current.due!.difference(current.start!)).toUtc().toIso8601String(),'subtasks':current.subtasks.map((x)=>{...x,'done':false}).toList()}};
+          _ideas.insert(0,Idea.fromJson(next));
+        }
+      }
+    }
+    await persist();
+  }
+  Future<void> setCollectionIcon(String id,String icon){final values=Map<String,dynamic>.from(hubSettings['projectIcons'] as Map? ?? {});values[id]=icon;return hubPrefs({'projectIcons':values});}
+  String collectionIcon(String id)=>(hubSettings['projectIcons'] as Map?)?[id]?.toString()??'folder';
+
   Future<void> systemPrefs({bool? backup,bool? reminders,bool? updates,String? hotkey}){autoBackup=backup??autoBackup;reminderEnabled=reminders??reminderEnabled;autoCheckUpdates=updates??autoCheckUpdates;shortcut=hotkey??shortcut;return persist();}
   Future<void> markNotified(String key){notified.add(key);return persist();}
   List<Idea> get trash => _ideas.where((i)=>i.deletedAt!=null).toList();
@@ -171,15 +223,17 @@ class WorkspaceStore extends ChangeNotifier {
   Future<void> saveIdea({String? id, required String title, required String body,
     String? collectionId, bool favorite=false, IdeaStatus status=IdeaStatus.idea,List<String>? tags,bool? pinned,String? image,bool clearImage=false}) {
     final old=_ideas.where((i)=>i.id==id).firstOrNull;
+    final transition=old!=null&&old.status!=status;
+    if(old!=null&&transition&&status==IdeaStatus.done&&isBlocked(old))throw StateError('Complete dependencies first');
     final history=<Map<String,dynamic>>[...?old?.history];
     if(old!=null&&(old.title!=title.trim()||old.body!=body))history.insert(0,{'title':old.title,'body':old.body,'updatedAt':old.updatedAt.toIso8601String()});
     if(history.length>10)history.removeRange(10,history.length);
     final idea = Idea(id:id ?? _uuid.v4(), title:title.trim(), body:body,
-      collectionId:collectionId, favorite:favorite, status:status, updatedAt:DateTime.now().toUtc(),tags:tags??old?.tags??[],pinned:pinned??old?.pinned??false,image:clearImage?null:image??old?.image,history:history,deletedAt:old?.deletedAt,extra:old?.extra??{});
+      collectionId:collectionId, favorite:favorite, status:transition?old!.status:status, updatedAt:DateTime.now().toUtc(),tags:tags??old?.tags??[],pinned:pinned??old?.pinned??false,image:clearImage?null:image??old?.image,history:history,deletedAt:old?.deletedAt,extra:old?.extra??{});
     if (idea.title.isEmpty) return Future.value();
     _ideas.removeWhere((e)=>e.id==idea.id);
     _ideas.insert(0,idea);
-    return persist();
+    return transition?changeStatus(idea,status):persist();
   }
   Future<void> toggleFavorite(Idea i) => saveIdea(id:i.id,title:i.title,body:i.body,
     collectionId:i.collectionId,favorite:!i.favorite,status:i.status);
@@ -201,7 +255,7 @@ class WorkspaceStore extends ChangeNotifier {
     final remap={for(final c in folders)c.id:_uuid.v4()};
     for(final c in folders){_collections.add(Collection(remap[c.id]!,c.name,parentId:remap[c.parentId],archived:c.archived));}
     final ideaIds={for(final i in records)i.id:_uuid.v4()};
-    for(final i in records){final j=i.toJson();j['id']=ideaIds[i.id];j['collectionId']=remap[i.collectionId];j['extra']={...i.extra,'links':i.links.map((id)=>ideaIds[id]).whereType<String>().toList()};_ideas.add(Idea.fromJson(j));}
+    for(final i in records){final j=i.toJson();j['id']=ideaIds[i.id];j['collectionId']=remap[i.collectionId];j['extra']={...i.extra,'links':i.links.map((id)=>ideaIds[id]).whereType<String>().toList(),'dependencies':i.dependencies.map((id)=>ideaIds[id]).whereType<String>().toList()};_ideas.add(Idea.fromJson(j));}
     return persist();
   }
   List<Idea> filter({String? collectionId, bool favorites=false, String query=''}) {
@@ -209,7 +263,7 @@ class WorkspaceStore extends ChangeNotifier {
     final q=query.trim().toLowerCase();
     final terms=q.split(RegExp(r'\s+')).where((t)=>t.isNotEmpty);
     final result=activeIdeas.where((i)=>!isArchived(i.collectionId)&&(collectionId==null || i.collectionId==collectionId || children.contains(i.collectionId))
-      && (!favorites || i.favorite) && terms.every((t)=>t.startsWith('tag:')?i.tags.any((tag)=>tag.toLowerCase()==t.substring(4)):t.startsWith('status:')?i.status.name.toLowerCase()==t.substring(7):'${i.title} ${i.body} ${i.tags.join(' ')} ${collectionName(i.collectionId)} ${i.attachments.map((a)=>a['name']).join(' ')}'.toLowerCase().contains(t))).toList();
+      && (!favorites || i.favorite) && terms.every((t)=>t.startsWith('tag:')?i.tags.any((tag)=>tag.toLowerCase()==t.substring(4)):t.startsWith('status:')?i.status.name.toLowerCase()==t.substring(7):t.startsWith('priority:')?i.priority==t.substring(9):'${i.title} ${i.body} ${i.tags.join(' ')} ${collectionName(i.collectionId)} ${i.attachments.map((a)=>a['name']).join(' ')}'.toLowerCase().contains(t))).toList();
     result.sort((a,b)=>a.pinned!=b.pinned?(a.pinned?-1:1):b.updatedAt.compareTo(a.updatedAt));return result;
   }
   String collectionName(String? id) {

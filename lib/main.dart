@@ -7,6 +7,7 @@ import 'desktop.dart';
 import 'creative.dart';
 import 'system_tools.dart';
 import 'hub.dart';
+import 'advanced.dart';
 import 'shared_projects.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,26 +69,32 @@ class WorkspacePage extends StatefulWidget {
 
 class _WorkspacePageState extends State<WorkspacePage> {
   String? collectionId;
-  bool favorites=false, inTrash=false, sidebarCollapsed=false;
+  bool favorites=false, inTrash=false, sidebarCollapsed=false,_startupOpened=false;
+  final projectTabs=<String?>[null];
   DesktopController? desktop;
   late final SystemTools system;
   void openTool(Widget page,bool mobile){if(widget.lock.locked||!mounted)return;final nav=Navigator.of(context);if(mobile)nav.pop();nav.push(MaterialPageRoute(builder:(_)=>page));}
   static const hubs={'Dashboard':Icons.dashboard_outlined,'Focus Mode':Icons.center_focus_strong,'Split View':Icons.vertical_split_outlined,'Statistics':Icons.bar_chart,'Timeline':Icons.timeline,'Theme & Template Store':Icons.storefront_outlined,'Workspaces':Icons.workspaces};
   void openHub(String mode,[bool mobile=false])=>openTool(HubPage(store:store,mode:mode,edit:(i)=>edit(i)),mobile);
+  static const advancedIcons={'Advanced tasks':Icons.checklist,'Gantt':Icons.bar_chart,'Automation':Icons.bolt,'Extensions':Icons.extension_outlined,'Pomodoro':Icons.timer_outlined,'PDF & local AI':Icons.description_outlined,'Interface':Icons.tune,'Local profile':Icons.person_outline};
+  void openAdvanced(String mode,[bool mobile=false])=>openTool(AdvancedPage(store:store,mode:mode,edit:(i)=>edit(i)),mobile);
+  void openNavigation(String name,bool mobile){if(hubs.containsKey(name)){openHub(name,mobile);}else if(advancedModes.contains(name)){openAdvanced(name,mobile);}else if(name=='Shared projects'){openTool(SharedProjectsPage(store:store),mobile);}}
+  void initialScreen(){if(_startupOpened||!mounted||widget.lock.locked||!widget.lock.ready)return;_startupOpened=true;final target=store.hubSettings['startupScreen'];if(target is String&&target!='All ideas'&&navigationGroups.contains(target))WidgetsBinding.instance.addPostFrameCallback((_){if(mounted&&!widget.lock.locked&&ModalRoute.of(context)?.isCurrent==true)openNavigation(target,false);});}
+
   Future<void> palette()async{
     if(widget.lock.locked||ModalRoute.of(context)?.isCurrent!=true)return;
     String query='';
-    final commands=['New idea','Appearance','System settings','Shared projects',...hubs.keys,'Kanban','Calendar','Mind Map','Canvas','Progress','Archive','Quick notes'];
+    final commands=['New idea','Appearance','System settings','Shared projects',...hubs.keys,...advancedModes,'Kanban','Calendar','Mind Map','Canvas','Progress','Archive','Quick notes'];
     final result=await showWorkspaceDialog<String>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setLocal)=>AlertDialog(title:const Text('Command palette'),content:SizedBox(width:420,height:360,child:Column(children:[TextField(autofocus:true,decoration:const InputDecoration(hintText:'Search commands',prefixIcon:Icon(Icons.search)),onChanged:(v)=>setLocal(()=>query=v)),Expanded(child:ListView(children:[for(final cmd in commands.where((x)=>x.toLowerCase().contains(query.toLowerCase())))ListTile(title:Text(cmd),onTap:()=>Navigator.pop(c,cmd))]))])))));
     if(!mounted||result==null||widget.lock.locked)return;
-    if(result=='New idea'){await edit();}else if(result=='Appearance'){openTool(AppearancePage(store:store),false);}else if(result=='System settings'){openTool(SystemPage(tools:system),false);}else if(result=='Shared projects'){openTool(SharedProjectsPage(store:store),false);}else if(result=='Quick notes'){openTool(QuickNotes(store:store),false);}else if(hubs.containsKey(result)){openHub(result);}else{openTool(CreativePage(store:store,mode:result,edit:(i)=>edit(i),project:collectionId),false);}
+    if(result=='New idea'){await edit();}else if(result=='Appearance'){openTool(AppearancePage(store:store),false);}else if(result=='System settings'){openTool(SystemPage(tools:system),false);}else if(result=='Shared projects'){openTool(SharedProjectsPage(store:store),false);}else if(result=='Quick notes'){openTool(QuickNotes(store:store),false);}else if(hubs.containsKey(result)){openHub(result);}else if(advancedModes.contains(result)){openAdvanced(result);}else{openTool(CreativePage(store:store,mode:result,edit:(i)=>edit(i),project:collectionId),false);}
   }
-  @override void initState(){super.initState();system=SystemTools(store,widget.lock);system.start();desktop=DesktopController(store,widget.lock,widget.sync,(){if(mounted&&!widget.lock.locked&&ModalRoute.of(context)?.isCurrent==true)edit();},onAction:(action){if(!mounted||widget.lock.locked)return;if(ModalRoute.of(context)?.isCurrent!=true){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Finish the open editor or menu first.')));return;}switch(action){case 'dashboard':openHub('Dashboard');break;case 'notes':openTool(QuickNotes(store:store),false);break;case 'settings':openTool(SystemPage(tools:system),false);break;case 'appearance':openTool(AppearancePage(store:store),false);break;case 'home':navigate(null);break;}});desktop!.start();}
-  @override void dispose(){desktop?.dispose();system.dispose();super.dispose();}
+  @override void initState(){super.initState();system=SystemTools(store,widget.lock);system.start();desktop=DesktopController(store,widget.lock,widget.sync,(){if(mounted&&!widget.lock.locked&&ModalRoute.of(context)?.isCurrent==true)edit();},onAction:(action){if(!mounted||widget.lock.locked)return;if(ModalRoute.of(context)?.isCurrent!=true){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Finish the open editor or menu first.')));return;}switch(action){case 'dashboard':openHub('Dashboard');break;case 'notes':openTool(QuickNotes(store:store),false);break;case 'settings':openTool(SystemPage(tools:system),false);break;case 'appearance':openTool(AppearancePage(store:store),false);break;case 'home':navigate(null);break;}});desktop!.start();widget.lock.addListener(initialScreen);WidgetsBinding.instance.addPostFrameCallback((_)=>initialScreen());}
+  @override void dispose(){widget.lock.removeListener(initialScreen);desktop?.dispose();system.dispose();super.dispose();}
   String query='';
   final selected=<String>{};
   WorkspaceStore get store=>widget.store;
-  void navigate(String? id,{bool fav=false})=>setState((){collectionId=id;favorites=fav;inTrash=false;selected.clear();});
+  void navigate(String? id,{bool fav=false})=>setState((){collectionId=id;favorites=fav;inTrash=false;selected.clear();if(!fav&&!projectTabs.contains(id))projectTabs.add(id);});
   Future<void> copy(Iterable<Idea> ideas,{bool markdown=true}) async {
     final content=store.exportIdeas(ideas,markdown:markdown);
     if(content.isEmpty)return;
@@ -118,8 +125,8 @@ class _WorkspacePageState extends State<WorkspacePage> {
   }
   Future<void> edit([Idea? idea]) async {
     final result=await showWorkspaceDialog<IdeaDraft>(context:context,builder:(ctx)=>IdeaEditor(idea:idea,initialCollection:collectionId,store:store));
-    if(result!=null && !widget.lock.locked)await store.saveIdea(id:idea?.id,title:result.title,body:result.body,
-      collectionId:result.collectionId,status:result.status,favorite:idea?.favorite??false,tags:result.tags,image:result.image,clearImage:result.image==null);
+    if(result!=null && !widget.lock.locked)await action(()=>store.saveIdea(id:idea?.id,title:result.title,body:result.body,
+      collectionId:result.collectionId,status:result.status,favorite:idea?.favorite??false,tags:result.tags,image:result.image,clearImage:result.image==null));
   }
   Future<void> remove(Idea idea) async {
     final ok=await showWorkspaceDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Delete idea?'),
@@ -139,7 +146,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
       const Divider(),
       ListTile(title:Text(tr(store,'Projects')),trailing:IconButton(tooltip:'New project',onPressed:()=>newCollection(),icon:const Icon(Icons.add))),
       for(final project in store.collections.where((c)=>c.parentId==null&&!c.archived)) ...[
-        ListTile(selected:collectionId==project.id&&!favorites,leading:const Icon(Icons.folder_special_outlined),title:Text(project.name,maxLines:1,overflow:TextOverflow.ellipsis),
+        ListTile(selected:collectionId==project.id&&!favorites,leading:Icon(projectIcons[store.collectionIcon(project.id)]??Icons.folder_special_outlined),title:Text(project.name,maxLines:1,overflow:TextOverflow.ellipsis),
           trailing:IconButton(tooltip:'New folder',onPressed:()=>newCollection(parent:project.id),icon:const Icon(Icons.create_new_folder_outlined)),
           onTap:()=>go(project.id)),
         for(final folder in store.collections.where((c)=>c.parentId==project.id&&!c.archived))
@@ -148,8 +155,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
       ],
       const Divider(),
       ListTile(leading:const Icon(Icons.search),title:const Text('Command palette'),subtitle:const Text('Ctrl + K'),onTap:(){if(mobile)Navigator.pop(context);palette();}),
-      for(final entry in hubs.entries)ListTile(leading:Icon(entry.value),title:Text(entry.key),onTap:()=>openHub(entry.key,mobile)),
-      ListTile(leading:const Icon(Icons.group_outlined),title:const Text('Shared projects'),onTap:()=>openTool(SharedProjectsPage(store:store),mobile)),
+      for(final name in orderedNavigation(store))ListTile(leading:Icon(hubs[name]??advancedIcons[name]??Icons.group_outlined),title:Text(name,maxLines:2,overflow:TextOverflow.ellipsis),onTap:()=>openNavigation(name,mobile)),
       const Divider(),
       for(final entry in {'Kanban':Icons.view_kanban_outlined,'Calendar':Icons.calendar_month,'Progress':Icons.insights,'Mind Map':Icons.hub_outlined,'Canvas':Icons.draw_outlined,'Archive':Icons.archive_outlined}.entries)
         ListTile(leading:Icon(entry.value),title:Text(tr(store,entry.key)),onTap:()=>openTool(CreativePage(store:store,mode:entry.key,edit:(i)=>edit(i),project:entry.key=='Archive'||entry.key=='Progress'?null:collectionId),mobile)),
@@ -184,6 +190,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                   if(sidebarCollapsed&&limits.maxWidth>=store.sidebarWidth+560)IconButton(tooltip:'Expand sidebar',onPressed:()=>setState(()=>sidebarCollapsed=false),icon:const Icon(Icons.view_sidebar_outlined)),
                   if(!inTrash)if(narrow)IconButton(tooltip:'New idea',onPressed:()=>edit(),icon:const Icon(Icons.add_circle_outline))else FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:Text(tr(store,'New idea')))
                 ]),
+                if(!inTrash&&!favorites&&projectTabs.length>1)Padding(padding:const EdgeInsets.only(top:8),child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final id in projectTabs.where((id)=>id==null||store.collections.any((c)=>c.id==id&&!store.isArchived(id))))Padding(padding:const EdgeInsets.only(right:6),child:InputChip(label:Text(id==null?'All ideas':store.collectionName(id),maxLines:1,overflow:TextOverflow.ellipsis),selected:collectionId==id,onSelected:(_)=>navigate(id),onDeleted:id==null?null:()=>setState((){projectTabs.remove(id);if(collectionId==id){collectionId=null;selected.clear();}})))]))),
                 const SizedBox(height:12),
                 TextField(onChanged:(v)=>setState((){query=v;selected.clear();}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:tr(store,'Search ideas'),border:null)),
                 const SizedBox(height:8),
@@ -205,21 +212,22 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       Expanded(child:InkWell(onTap:()=>edit(idea),child:Text(idea.title,maxLines:3,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleLarge))),
                       if(!narrow)IconButton(tooltip:'Pin',onPressed:()=>store.togglePin(idea),icon:Icon(idea.pinned?Icons.push_pin:Icons.push_pin_outlined)),
                       if(!narrow)IconButton(tooltip:'Favorite',onPressed:()=>store.toggleFavorite(idea),icon:Icon(idea.favorite?Icons.star:Icons.star_border)),
-                      PopupMenuButton<String>(onSelected:(v){if(v=='pin'){store.togglePin(idea);}else if(v=='favorite'){store.toggleFavorite(idea);}else if(v=='fields'){customFields(context,store,idea);}else if(v=='details'){editDetails(context,store,idea);}else if(v=='edit'){edit(idea);}else if(v=='copy'){copy([idea]);}else if(v=='share'){share([idea]);}else if(v=='delete'){remove(idea);}},itemBuilder:(_)=>[
-                        if(narrow)PopupMenuItem(value:'pin',child:Text(idea.pinned?'Unpin':'Pin')),if(narrow)PopupMenuItem(value:'favorite',child:Text(idea.favorite?'Remove favorite':'Favorite')),const PopupMenuItem(value:'fields',child:Text('Custom fields')),const PopupMenuItem(value:'details',child:Text('Deadline, links & attachments')),const PopupMenuItem(value:'edit',child:Text('Edit')),const PopupMenuItem(value:'copy',child:Text('Copy')),
+                      PopupMenuButton<String>(onSelected:(v){if(v=='pin'){store.togglePin(idea);}else if(v=='favorite'){store.toggleFavorite(idea);}else if(v=='task'){taskOptions(context,store,idea);}else if(v=='fields'){customFields(context,store,idea);}else if(v=='details'){editDetails(context,store,idea);}else if(v=='edit'){edit(idea);}else if(v=='copy'){copy([idea]);}else if(v=='share'){share([idea]);}else if(v=='delete'){remove(idea);}},itemBuilder:(_)=>[
+                        if(narrow)PopupMenuItem(value:'pin',child:Text(idea.pinned?'Unpin':'Pin')),if(narrow)PopupMenuItem(value:'favorite',child:Text(idea.favorite?'Remove favorite':'Favorite')),const PopupMenuItem(value:'task',child:Text('Task options')),const PopupMenuItem(value:'fields',child:Text('Custom fields')),const PopupMenuItem(value:'details',child:Text('Deadline, links & attachments')),const PopupMenuItem(value:'edit',child:Text('Edit')),const PopupMenuItem(value:'copy',child:Text('Copy')),
                         const PopupMenuItem(value:'share',child:Text('Share')),const PopupMenuItem(value:'delete',child:Text('Delete'))
                       ])
                     ]),
                     Padding(padding:const EdgeInsets.only(left:12),child:Text(idea.body,maxLines:4,overflow:TextOverflow.ellipsis)),
                     if(idea.due!=null||idea.attachments.isNotEmpty||idea.links.isNotEmpty)Text('${idea.due==null?'':idea.due!.toString().substring(0,16)} · ${idea.attachments.length} files · ${idea.links.length} links',style:Theme.of(context).textTheme.bodySmall),
                     if(idea.extra['fields'] is Map)Wrap(spacing:6,children:[for(final e in (idea.extra['fields'] as Map).entries)Chip(label:Text('${e.key}: ${e.value}',maxLines:1,overflow:TextOverflow.ellipsis))]),
+                    if(idea.priority!='normal'||idea.subtasks.isNotEmpty||store.isBlocked(idea))Wrap(spacing:6,children:[Chip(label:Text(idea.priority)),if(idea.subtasks.isNotEmpty)Chip(label:Text('${idea.subtasks.where((t)=>t['done']==true).length}/${idea.subtasks.length} tasks')),if(store.isBlocked(idea))const Chip(label:Text('Blocked'))]),
                     if(idea.tags.isNotEmpty)Wrap(spacing:6,children:[for(final t in idea.tags)Chip(label:Text(t,maxLines:1,overflow:TextOverflow.ellipsis))]),
                     if(idea.image!=null)SafeWorkspaceImage(data:idea.image!,height:100,cacheHeight:240),
                     const SizedBox(height:8),
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ])));
                 }),
-              SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.16.3',style:Theme.of(context).textTheme.bodySmall)))
+              SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.25.0',style:Theme.of(context).textTheme.bodySmall)))
             ]));}))
           ]))))));
     });

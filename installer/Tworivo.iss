@@ -1,5 +1,5 @@
 #define MyAppName "Tworivo"
-#define MyAppVersion "0.16.3"
+#define MyAppVersion "0.25.0"
 #define MyAppExeName "tworivo.exe"
 
 [Setup]
@@ -23,7 +23,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.16.3.0
+VersionInfoVersion=0.25.0.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
