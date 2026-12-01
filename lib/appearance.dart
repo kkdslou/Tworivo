@@ -23,7 +23,7 @@ class AppearanceScope extends InheritedWidget {
 ThemeMode themeModeFor(WorkspaceStore s)=>switch(s.themeChoice){'system'=>ThemeMode.system,'light'=>ThemeMode.light,'dark'=>ThemeMode.dark,_=>s.dark?ThemeMode.dark:ThemeMode.light};
 Color panelColor(WorkspaceStore s,ColorScheme colors,{bool overlay=false}){
  final base=colors.surface;if(s.panelStyle=='solid')return base;
- final a=overlay?(s.opacity+.78).clamp(.86,1.0).toDouble():s.panelStyle=='minimal'?.42:(s.opacity+.48).clamp(.56,.96).toDouble();
+ final a=overlay?(s.opacity+.78).clamp(.86,1.0).toDouble():s.panelStyle=='minimal' ? 0.42 : (s.opacity+.48).clamp(.56,.96).toDouble();
  return base.withValues(alpha:a);
 }
 Color panelBorder(WorkspaceStore s,ColorScheme colors)=>s.showBorders?colors.outline.withValues(alpha:s.borderOpacity):Colors.transparent;

@@ -145,3 +145,5 @@ jobs:
 
 
 # Build retry after correcting navigation syntax.
+
+# Retry global appearance build after ternary syntax fix.
