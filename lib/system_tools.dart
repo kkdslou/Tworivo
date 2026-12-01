@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -12,7 +13,7 @@ import 'workspace.dart';
 import 'vault.dart';
 import 'app_lock.dart';
 
-const appVersion='0.11.0';
+const appVersion='0.11.1';
 const releases='https://github.com/kkdslou/Tworivo/releases';
 bool newer(String version){
  final m=RegExp(r'^v?(\d+)\.(\d+)\.(\d+)(?:-preview)?$').firstMatch(version);
@@ -107,7 +108,7 @@ class _SystemPageState extends State<SystemPage>{
  Future<void> run(Future<void> Function() fn)async{try{await fn();}catch(_){if(mounted)setState(()=>error='Operation failed. Check file or OS permissions.');}}
  @override Widget build(BuildContext context)=>ListenableBuilder(listenable:Listenable.merge([widget.tools,widget.tools.store]),builder:(context,_){
   final t=widget.tools,s=t.store;
-  return Scaffold(appBar:AppBar(title:const Text('System settings')),body:ListView(padding:const EdgeInsets.all(20),children:[
+  return Scaffold(appBar:AppBar(flexibleSpace:const GlobalGlassBackdrop(),title:const Text('System settings')),body:ListView(padding:const EdgeInsets.all(20),children:[
    Text('Tworivo $appVersion',style:Theme.of(context).textTheme.headlineSmall),
    SwitchListTile(title:const Text('Check updates automatically at startup'),value:s.autoCheckUpdates,onChanged:(v)=>s.systemPrefs(updates:v)),
    ListTile(title:Text(t.checking?'Checking…':t.latest==null?t.updateError??'Check for updates':'Update available: ${t.latest}'),onTap:t.checking?null:t.checkUpdates,trailing:const Icon(Icons.refresh)),
@@ -132,9 +133,9 @@ class QuickNotes extends StatefulWidget{
 class _QuickNotesState extends State<QuickNotes>{
  final input=TextEditingController();bool top=false;
  @override void dispose(){input.dispose();if(top)unawaited(windowManager.setAlwaysOnTop(false).catchError((_){}));super.dispose();}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Quick notes'),actions:[if(Platform.isWindows||Platform.isLinux)IconButton(tooltip:'Always on top',icon:Icon(top?Icons.push_pin:Icons.push_pin_outlined),onPressed:()async{await windowManager.setAlwaysOnTop(!top);if(mounted)setState(()=>top=!top);})]),body:Padding(padding:const EdgeInsets.all(20),child:Column(children:[
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(flexibleSpace:const GlobalGlassBackdrop(),title:const Text('Quick notes'),actions:[if(Platform.isWindows||Platform.isLinux)IconButton(tooltip:'Always on top',icon:Icon(top?Icons.push_pin:Icons.push_pin_outlined),onPressed:()async{await windowManager.setAlwaysOnTop(!top);if(mounted)setState(()=>top=!top);})]),body:Padding(padding:const EdgeInsets.all(20),child:Column(children:[
   TextField(controller:input,minLines:3,maxLines:7,decoration:const InputDecoration(labelText:'Capture a thought')),
   FilledButton(onPressed:()async{final text=input.text.trim();if(text.isEmpty)return;await widget.store.saveIdea(title:text.split('\n').first,body:text,tags:['quick-note']);input.clear();},child:const Text('Save quick note')),
-  Expanded(child:ListenableBuilder(listenable:widget.store,builder:(context,_)=>ListView(children:[for(final i in widget.store.activeIdeas.where((i)=>i.tags.contains('quick-note')))Card(child:ListTile(title:Text(i.title),subtitle:Text(i.body,maxLines:3,overflow:TextOverflow.ellipsis)))])))
+  Expanded(child:ListenableBuilder(listenable:widget.store,builder:(context,_)=>ListView(children:[for(final i in widget.store.activeIdeas.where((i)=>i.tags.contains('quick-note')))GlassCard(child:ListTile(title:Text(i.title),subtitle:Text(i.body,maxLines:3,overflow:TextOverflow.ellipsis)))])))
  ])));
 }

@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'dart:convert';
 import 'vault.dart';
 import 'file_tools.dart';
@@ -37,34 +36,17 @@ class TworivoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable:store,builder:(context,_) {
     return MaterialApp(title:'Tworivo',debugShowCheckedModeBanner:false,
-      theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Color(store.accent))),
-      darkTheme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:Color(store.accent),brightness:Brightness.dark)),
-      themeMode:store.dark?ThemeMode.dark:ThemeMode.light,
-      builder:(context,child)=>ListenableBuilder(listenable:lock,builder:(context,_)=>AppearanceScope(store:store,child:Stack(fit:StackFit.expand,children:[
+      theme:workspaceTheme(store,Brightness.light),
+      darkTheme:workspaceTheme(store,Brightness.dark),
+      themeMode:themeModeFor(store),themeAnimationDuration:store.reducedMotion?Duration.zero:const Duration(milliseconds:180),
+      builder:(context,child)=>ListenableBuilder(listenable:lock,builder:(context,_){
+        final mq=MediaQuery.of(context);
+        return MediaQuery(data:mq.copyWith(textScaler:TextScaler.linear((mq.textScaler.scale(1)*store.textScale).clamp(.85,2.5).toDouble()),disableAnimations:mq.disableAnimations||store.reducedMotion),child:AppearanceScope(store:store,child:WorkspaceBackground(store:store,allowImage:!lock.locked&&lock.ready,child:Stack(fit:StackFit.expand,children:[
         ExcludeSemantics(excluding:lock.locked||!lock.ready,child:ExcludeFocus(excluding:lock.locked||!lock.ready,child:Offstage(offstage:lock.locked||!lock.ready,child:child??const SizedBox.shrink()))),
         if(lock.locked||!lock.ready)LockScreen(lock:lock)
-      ]))),
+      ]))));}),
       home:WorkspacePage(store:store,sync:sync,lock:lock));
   });
-}
-
-class Glass extends StatelessWidget {
-  const Glass({super.key,required this.child,this.padding=const EdgeInsets.all(16)});
-  final Widget child;
-  final EdgeInsets padding;
-  @override
-  Widget build(BuildContext context) {
-    final dark=Theme.of(context).brightness==Brightness.dark;
-    final appearance=AppearanceScope.of(context);
-    final blur=appearance?.blur??16.0, opacity=appearance?.opacity??.12;
-    return ClipRRect(borderRadius:BorderRadius.circular(24),child:BackdropFilter(
-      filter:ImageFilter.blur(sigmaX:blur,sigmaY:blur),
-      child:Container(padding:padding,decoration:BoxDecoration(
-        color:dark?Colors.white.withOpacity(opacity):Colors.white.withOpacity((opacity+.35).clamp(.0,1.0).toDouble()),
-        borderRadius:BorderRadius.circular(24),
-        border:Border.all(color:dark?Colors.white.withOpacity(.13):Colors.white.withOpacity(.85))),
-        child:child)));
-  }
 }
 
 class WorkspacePage extends StatefulWidget {
@@ -97,7 +79,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   Future<void> action(Future<void> Function() fn)async{try{await fn();}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Operation failed. Check file, permissions or connection.')));}}
   Future<void> share(List<Idea> items) async {
     if(items.isEmpty)return;
-    final action=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+    final action=await showWorkspaceDialog<String>(context:context,builder:(ctx)=>AlertDialog(
       title:Text('Share ${items.length} idea(s)'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         const Text('Only the selected content will be copied. Nothing is sent automatically.'),
         const SizedBox(height:12),
@@ -113,16 +95,16 @@ class _WorkspacePageState extends State<WorkspacePage> {
     else {await copy(items,markdown:action!='Plain text');}
   }
   Future<void> newCollection({String? parent}) async {
-    final result=await showDialog<String>(context:context,builder:(ctx)=>_NameDialog(title:parent==null?'New project':'New folder'));
+    final result=await showWorkspaceDialog<String>(context:context,builder:(ctx)=>_NameDialog(title:parent==null?'New project':'New folder'));
     if(result!=null) await store.addCollection(result,parentId:parent);
   }
   Future<void> edit([Idea? idea]) async {
-    final result=await showDialog<IdeaDraft>(context:context,builder:(ctx)=>IdeaEditor(idea:idea,initialCollection:collectionId,store:store));
+    final result=await showWorkspaceDialog<IdeaDraft>(context:context,builder:(ctx)=>IdeaEditor(idea:idea,initialCollection:collectionId,store:store));
     if(result!=null && !widget.lock.locked)await store.saveIdea(id:idea?.id,title:result.title,body:result.body,
       collectionId:result.collectionId,status:result.status,favorite:idea?.favorite??false,tags:result.tags,image:result.image,clearImage:result.image==null);
   }
   Future<void> remove(Idea idea) async {
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Delete idea?'),
+    final ok=await showWorkspaceDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Delete idea?'),
       content:Text('"${idea.title}" will be moved to the trash.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
       FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Move to trash'))]));
@@ -164,13 +146,12 @@ class _WorkspacePageState extends State<WorkspacePage> {
     final visible=inTrash?store.trash.where((i)=>i.title.toLowerCase().contains(query.toLowerCase())).toList():store.filter(collectionId:collectionId,favorites:favorites,query:query);
     final chosen=visible.where((i)=>selected.contains(i.id)).toList();
     return LayoutBuilder(builder:(context,limits){
-      final mobile=limits.maxWidth<760;
+      final mobile=limits.maxWidth<store.sidebarWidth+500;
       return Scaffold(backgroundColor:Colors.transparent,drawer:mobile?Drawer(child:navigation(true)):null,
-        body:WorkspaceBackground(store:store,
-          child:SafeArea(child:Padding(padding:EdgeInsets.all(mobile?10:20),child:Row(children:[
-            if(!mobile)...[SizedBox(width:260,child:Glass(padding:const EdgeInsets.all(8),child:navigation(false))),const SizedBox(width:16)],
+        body:SafeArea(child:Padding(padding:EdgeInsets.all(mobile?10:20),child:Row(children:[
+            if(!mobile)...[SizedBox(width:store.sidebarWidth,child:GlassPanel(padding:const EdgeInsets.all(8),child:navigation(false))),const SizedBox(width:16)],
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-              Glass(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              GlassPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                 Row(children:[
                   if(mobile)Builder(builder:(ctx)=>IconButton(onPressed:()=>Scaffold.of(ctx).openDrawer(),icon:const Icon(Icons.menu))),
                   Expanded(child:Text(inTrash?tr(store,'Trash'):favorites?tr(store,'Favorites'):collectionId==null?tr(store,'All ideas'):store.collectionName(collectionId),
@@ -178,7 +159,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                   if(!inTrash)FilledButton.icon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:Text(mobile?'New':tr(store,'New idea')))
                 ]),
                 const SizedBox(height:12),
-                TextField(onChanged:(v)=>setState((){query=v;selected.clear();}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:tr(store,'Search ideas'),border:const OutlineInputBorder())),
+                TextField(onChanged:(v)=>setState((){query=v;selected.clear();}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:tr(store,'Search ideas'),border:null)),
                 const SizedBox(height:8),
                 if(!inTrash)Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
                   TextButton(onPressed:visible.isEmpty?null:()=>setState((){if(chosen.length==visible.length){selected.clear();}else{selected.addAll(visible.map((i)=>i.id));}}),child:Text(chosen.length==visible.length&&visible.isNotEmpty?'Clear selection':'Select visible')),
@@ -191,8 +172,8 @@ class _WorkspacePageState extends State<WorkspacePage> {
               Expanded(child:visible.isEmpty?const Center(child:Text('A little space for your next big idea.')):ListView.separated(
                 itemCount:visible.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(ctx,index){
                   final idea=visible[index];
-                  if(inTrash)return Glass(child:ListTile(title:Text(idea.title),subtitle:const Text('Deleted idea'),trailing:Wrap(children:[IconButton(tooltip:'Restore',onPressed:()=>store.restore(idea.id),icon:const Icon(Icons.restore_from_trash)),IconButton(tooltip:'Delete permanently',icon:const Icon(Icons.delete_forever),onPressed:()async{final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Delete permanently?'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Delete'))]));if(ok==true)await store.purge(idea.id);})])));
-                  return Glass(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  if(inTrash)return GlassPanel(child:ListTile(title:Text(idea.title),subtitle:const Text('Deleted idea'),trailing:Wrap(children:[IconButton(tooltip:'Restore',onPressed:()=>store.restore(idea.id),icon:const Icon(Icons.restore_from_trash)),IconButton(tooltip:'Delete permanently',icon:const Icon(Icons.delete_forever),onPressed:()async{final ok=await showWorkspaceDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Delete permanently?'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Delete'))]));if(ok==true)await store.purge(idea.id);})])));
+                  return GlassPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                     Row(children:[
                       Checkbox(value:selected.contains(idea.id),onChanged:(v)=>setState((){if(v==true){selected.add(idea.id);}else{selected.remove(idea.id);}})),
                       Expanded(child:InkWell(onTap:()=>edit(idea),child:Text(idea.title,style:Theme.of(context).textTheme.titleLarge))),
@@ -211,9 +192,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ]));
                 })),
-              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.11.0',style:Theme.of(context).textTheme.bodySmall))
+              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.11.1',style:Theme.of(context).textTheme.bodySmall))
             ]))
-          ])))));
+          ]))));
     });
   });
 }

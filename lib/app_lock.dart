@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -97,12 +98,12 @@ class _LockScreenState extends State<LockScreen>{
   final password=TextEditingController();String? error;
   @override void dispose(){password.dispose();super.dispose();}
   Future<void> attempt()async{
-    try{final ok=await widget.lock.unlock(password.text);password.clear();if(mounted&&!ok)setState(()=>error='Incorrect password or retry delayed');}
+    try{final ok=await widget.lock.unlock(password.text);if(mounted)password.clear();if(mounted&&!ok)setState(()=>error='Incorrect password or retry delayed');}
     catch(_){if(mounted)setState(()=>error='Unlock failed');}
   }
   @override Widget build(BuildContext context)=>ListenableBuilder(listenable:widget.lock,builder:(context,_){
     final l=widget.lock;
-    return Material(color:Theme.of(context).colorScheme.surface,child:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:360),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    return Material(color:Colors.transparent,child:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:360),child:GlassPanel(child:Column(mainAxisSize:MainAxisSize.min,children:[
       const Icon(Icons.lock_outline,size:56),const SizedBox(height:16),Text('Tworivo',style:Theme.of(context).textTheme.headlineLarge),
       const Text('Private workspace'),
       if(!l.ready)const CircularProgressIndicator()
@@ -112,6 +113,6 @@ class _LockScreenState extends State<LockScreen>{
         const SizedBox(height:12),FilledButton(onPressed:l.busy?null:attempt,child:const Text('Unlock')),
         if(l.biometrics)TextButton.icon(onPressed:l.busy?null:()=>l.unlockNative(),icon:const Icon(Icons.fingerprint),label:const Text('Use device authentication'))
       ]
-    ]))))));
+    ])))))));
   });
 }

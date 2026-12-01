@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1 — Global appearance
+- Global wallpaper and theme across Flutter pages, menus, dialogs and lock screen; private wallpaper hidden while locked.
+- Custom RGB/HEX accent, gradient, five presets, light/dark/system, three panel styles, panel and wallpaper blur, corner radius, borders, text scale, font family, density, sidebar width and reduced motion.
+- Theme import/export and reset; settings persist locally without changing workspace records.
+- Native OS dialogs, tray, camera video, QR contrast and Windows installer retain platform-specific rendering.
+
 ## 0.11.0 — Creative and system preview
 - Adds project views, deadlines, links, drawing, archive, quick capture, attachments, voice notes and search filters.
 - Adds local encrypted backups, update discovery, startup toggle, shortcut preferences, reminders, Markdown import and partial German translations.

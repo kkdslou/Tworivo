@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_lock.dart';
@@ -19,14 +20,14 @@ class _DeviceSettingsState extends State<DeviceSettings>{
     setState(()=>error=null);
     try{await action();}catch(_){if(mounted)setState(()=>error='Operation failed. Check connection, server configuration, code or password.');}
   }
-  Future<String?> password(String label)=>showDialog<String>(context:context,builder:(_)=>_PasswordDialog(label:label));
-  Future<bool> confirm(String message)async=>await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Confirm'),content:Text(message),actions:[
+  Future<String?> password(String label)=>showWorkspaceDialog<String>(context:context,builder:(_)=>_PasswordDialog(label:label));
+  Future<bool> confirm(String message)async=>await showWorkspaceDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Confirm'),content:Text(message),actions:[
     TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
     FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Continue'))
   ]))??false;
   @override Widget build(BuildContext context)=>ListenableBuilder(listenable:Listenable.merge([widget.sync,widget.lock]),builder:(context,_){
     final s=widget.sync,l=widget.lock;
-    return Scaffold(appBar:AppBar(title:const Text('Devices & security')),body:ListView(padding:const EdgeInsets.all(20),children:[
+    return Scaffold(appBar:AppBar(flexibleSpace:const GlobalGlassBackdrop(),title:const Text('Devices & security')),body:ListView(padding:const EdgeInsets.all(20),children:[
       Text('Connected devices',style:Theme.of(context).textTheme.titleLarge),
       ListTile(leading:Icon(s.online?Icons.cloud_done:Icons.cloud_off),title:Text(s.status),subtitle:Text(s.lastSync==null?'No successful sync yet':'Last sync: ${s.lastSync!.toLocal()}')),
       if(!s.configured)const Text('Sync server not configured in this build. Local workspace remains available.'),
@@ -86,7 +87,7 @@ class PairScanner extends StatefulWidget{
 }
 class _PairScannerState extends State<PairScanner>{
  bool done=false;
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Scan Tworivo pairing QR')),body:MobileScanner(onDetect:(capture){
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(flexibleSpace:const GlobalGlassBackdrop(),title:const Text('Scan Tworivo pairing QR')),body:MobileScanner(onDetect:(capture){
  if(done)return;
  for(final b in capture.barcodes){final code=b.rawValue;if(code!=null&&RegExp(r'^[0-9a-f-]{36}\.[0-9a-f-]{72}\.[A-Za-z0-9_=-]{43,44}$',caseSensitive:false).hasMatch(code)){done=true;Navigator.pop(context,code);break;}}
  }));

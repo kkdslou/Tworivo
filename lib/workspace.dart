@@ -85,6 +85,29 @@ class WorkspaceStore extends ChangeNotifier {
   String language='en', background='aurora';
   String? customBackground;
   bool trayEnabled=false;
+  String themeChoice='legacy',panelStyle='glass',wallpaperFit='cover',fontChoice='system';
+  double cornerRadius=24,wallpaperDim=.55,wallpaperBlur=0,textScale=1,sidebarWidth=260,borderOpacity=.16;
+  int backgroundStart=0xff13182e,backgroundEnd=0xff292044;
+  bool showBorders=true,compact=false,reducedMotion=false;
+  Map<String,dynamic> get appearanceSettings=>{'themeChoice':themeChoice,'dark':dark,'accent':accent,'blur':blur,'opacity':opacity,'background':background,'panelStyle':panelStyle,'wallpaperFit':wallpaperFit,'fontChoice':fontChoice,'cornerRadius':cornerRadius,'wallpaperDim':wallpaperDim,'wallpaperBlur':wallpaperBlur,'textScale':textScale,'sidebarWidth':sidebarWidth,'borderOpacity':borderOpacity,'backgroundStart':backgroundStart,'backgroundEnd':backgroundEnd,'showBorders':showBorders,'compact':compact,'reducedMotion':reducedMotion};
+  void _applyAppearance(Map<String,dynamic> j){
+    String option(String key,List<String> values,String old){final v=j[key];return values.contains(v)?v as String:old;}
+    double number(String key,double old,double min,double max){final v=j[key];return v is num&&v.isFinite?v.toDouble().clamp(min,max).toDouble():old;}
+    int color(String key,int old){final v=j[key];return v is int&&v>=0&&v<=0xffffffff?(v|0xff000000):old;}
+    bool flag(String key,bool old)=>j[key] is bool?j[key] as bool:old;
+    themeChoice=option('themeChoice',['legacy','light','dark','system'],themeChoice);dark=flag('dark',dark);
+    accent=color('accent',accent);backgroundStart=color('backgroundStart',backgroundStart);backgroundEnd=color('backgroundEnd',backgroundEnd);
+    blur=number('blur',blur,0,30);opacity=number('opacity',opacity,.05,.8);
+    background=option('background',['aurora','ocean','mono','forest','sunset','custom'],background);
+    panelStyle=option('panelStyle',['glass','solid','minimal'],panelStyle);
+    wallpaperFit=option('wallpaperFit',['cover','contain','fill'],wallpaperFit);fontChoice=option('fontChoice',['system','mono','serif'],fontChoice);
+    cornerRadius=number('cornerRadius',cornerRadius,0,32);wallpaperDim=number('wallpaperDim',wallpaperDim,.35,.9);wallpaperBlur=number('wallpaperBlur',wallpaperBlur,0,30);
+    textScale=number('textScale',textScale,.85,1.25);sidebarWidth=number('sidebarWidth',sidebarWidth,220,340);borderOpacity=number('borderOpacity',borderOpacity,0,.7);
+    showBorders=flag('showBorders',showBorders);compact=flag('compact',compact);reducedMotion=flag('reducedMotion',reducedMotion);
+  }
+  Future<void> customize(Map<String,dynamic> patch){_applyAppearance(patch);return persist();}
+  Future<void> resetAppearance(){_applyAppearance({'themeChoice':'dark','dark':true,'accent':0xff8976ea,'blur':16,'opacity':.12,'background':'aurora','panelStyle':'glass','wallpaperFit':'cover','fontChoice':'system','cornerRadius':24,'wallpaperDim':.55,'wallpaperBlur':0,'textScale':1,'sidebarWidth':260,'borderOpacity':.16,'backgroundStart':0xff13182e,'backgroundEnd':0xff292044,'showBorders':true,'compact':false,'reducedMotion':false});customBackground=null;return persist();}
+
   bool autoBackup=true, reminderEnabled=true, autoCheckUpdates=true;
   String shortcut='N';
   Set<String> notified={};
@@ -116,11 +139,12 @@ class WorkspaceStore extends ChangeNotifier {
     syncBase=Map<String,dynamic>.from(j['syncBase'] as Map? ?? syncBase);
     dark = j['dark'] as bool? ?? true;
     accent=j['accent'] as int? ?? accent;blur=(j['blur'] as num? ?? blur).toDouble().clamp(0.0,30.0).toDouble();opacity=(j['opacity'] as num? ?? opacity).toDouble().clamp(.05,.8).toDouble();language=j['language'] as String? ?? 'en';background=j['background'] as String? ?? 'aurora';customBackground=j['customBackground'] as String?;trayEnabled=j['trayEnabled']==true;autoBackup=j['autoBackup']!=false;reminderEnabled=j['reminderEnabled']!=false;autoCheckUpdates=j['autoCheckUpdates']!=false;shortcut=j['shortcut'] as String? ?? 'N';notified=(j['notified'] as List? ?? []).whereType<String>().toSet();
+    _applyAppearance(Map<String,dynamic>.from(j['appearance'] as Map? ?? {}));
     notifyListeners();
   }
   Future<void> persist() {
     final snapshot = jsonEncode({'version':1, 'ideas':_ideas.map((e)=>e.toJson()).toList(),
-      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase,'accent':accent,'blur':blur,'opacity':opacity,'language':language,'background':background,'customBackground':customBackground,'trayEnabled':trayEnabled,'autoBackup':autoBackup,'reminderEnabled':reminderEnabled,'autoCheckUpdates':autoCheckUpdates,'shortcut':shortcut,'notified':notified.toList()});
+      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase,'accent':accent,'blur':blur,'opacity':opacity,'language':language,'background':background,'customBackground':customBackground,'trayEnabled':trayEnabled,'autoBackup':autoBackup,'reminderEnabled':reminderEnabled,'autoCheckUpdates':autoCheckUpdates,'shortcut':shortcut,'notified':notified.toList(),'appearance':appearanceSettings});
     _pending = _pending.then((_) async {
       try { await repository.write(snapshot); saveError = null; }
       catch (_) { saveError = 'Could not save locally. Retry before closing.'; }
@@ -129,7 +153,7 @@ class WorkspaceStore extends ChangeNotifier {
     notifyListeners();
     return _pending;
   }
-  Future<void> setTheme(bool value) { dark = value; return persist(); }
+  Future<void> setTheme(bool value) { dark = value;themeChoice=value?'dark':'light'; return persist(); }
   Future<void> addCollection(String name, {String? parentId}) {
     if (name.trim().isEmpty) return Future.value();
     _collections.add(Collection(_uuid.v4(),name.trim(),parentId:parentId));

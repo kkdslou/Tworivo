@@ -1,3 +1,4 @@
+import 'appearance.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:async';
@@ -10,7 +11,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'workspace.dart';
 
 Future<void> editDetails(BuildContext context,WorkspaceStore store,Idea idea)async{
-  await showDialog<void>(context:context,builder:(_)=>IdeaDetails(store:store,id:idea.id));
+  await showWorkspaceDialog<void>(context:context,builder:(_)=>IdeaDetails(store:store,id:idea.id));
 }
 class IdeaDetails extends StatefulWidget{
  const IdeaDetails({super.key,required this.store,required this.id});
@@ -62,8 +63,8 @@ class _IdeaDetailsState extends State<IdeaDetails>{
   final i=idea;if(i==null)return const AlertDialog(content:Text('Idea unavailable'));
   return AlertDialog(title:Text(i.title),content:SizedBox(width:540,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
    ListTile(leading:const Icon(Icons.event),title:Text(i.due==null?'Set deadline':i.due!.toString().substring(0,16)),trailing:IconButton(onPressed:()=>widget.store.patchIdea(i.id,{'due':null}),icon:const Icon(Icons.clear)),onTap:()async{
-    final now=DateTime.now();final d=await showDatePicker(context:context,initialDate:i.due??now,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d==null||!context.mounted)return;
-    final t=await showTimePicker(context:context,initialTime:TimeOfDay.fromDateTime(i.due??now));if(t==null)return;
+    final now=DateTime.now();final d=await showDatePicker(context:context,builder:dialogBackdrop,initialDate:i.due??now,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d==null||!context.mounted)return;
+    final t=await showTimePicker(context:context,builder:dialogBackdrop,initialTime:TimeOfDay.fromDateTime(i.due??now));if(t==null)return;
     await widget.store.patchIdea(i.id,{'due':DateTime(d.year,d.month,d.day,t.hour,t.minute).toUtc().toIso8601String()});
    }),
    const Divider(),const Text('Linked ideas'),
@@ -88,13 +89,13 @@ class _CreativePageState extends State<CreativePage>{
  List<Idea> get items=>widget.store.filter(collectionId:widget.project);
  @override Widget build(BuildContext context)=>ListenableBuilder(listenable:widget.store,builder:(context,_){
   final s=widget.store;
-  return Scaffold(appBar:AppBar(title:Text(widget.mode)),body:Padding(padding:const EdgeInsets.all(16),child:switch(widget.mode){
+  return Scaffold(appBar:AppBar(flexibleSpace:const GlobalGlassBackdrop(),title:Text(widget.mode)),body:Padding(padding:const EdgeInsets.all(16),child:switch(widget.mode){
    'Kanban'=>kanban(s),'Calendar'=>calendar(s),'Progress'=>progress(s),'Mind Map'=>mind(s),'Canvas'=>canvas(s),'Archive'=>archive(s),_=>const SizedBox.shrink()
   }));
  });
- Widget tile(Idea i)=>Card(child:ListTile(title:Text(i.title),subtitle:Text(i.due==null?i.status.name:i.due!.toString().substring(0,16)),onTap:()=>widget.edit(i),trailing:IconButton(icon:const Icon(Icons.more_horiz),onPressed:()=>editDetails(context,widget.store,i))));
+ Widget tile(Idea i)=>GlassCard(child:ListTile(title:Text(i.title),subtitle:Text(i.due==null?i.status.name:i.due!.toString().substring(0,16)),onTap:()=>widget.edit(i),trailing:IconButton(icon:const Icon(Icons.more_horiz),onPressed:()=>editDetails(context,widget.store,i))));
  Widget kanban(WorkspaceStore s)=>SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-  for(final status in IdeaStatus.values)SizedBox(width:280,child:DragTarget<Idea>(onAcceptWithDetails:(d)=>s.changeStatus(d.data,status),builder:(c,candidates,rejected)=>Container(margin:const EdgeInsets.all(5),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHigh,borderRadius:BorderRadius.circular(16),border:Border.all(color:candidates.isEmpty?Colors.transparent:Theme.of(context).colorScheme.primary)),child:Column(children:[
+  for(final status in IdeaStatus.values)SizedBox(width:280,child:DragTarget<Idea>(onAcceptWithDetails:(d)=>s.changeStatus(d.data,status),builder:(c,candidates,rejected)=>Container(margin:const EdgeInsets.all(5),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:panelColor(s,Theme.of(context).colorScheme),borderRadius:BorderRadius.circular(s.cornerRadius),border:Border.all(color:candidates.isEmpty?Colors.transparent:Theme.of(context).colorScheme.primary)),child:Column(children:[
    Text('${status.name} · ${items.where((i)=>i.status==status).length}',style:Theme.of(context).textTheme.titleMedium),const Divider(),
    Expanded(child:ListView(children:[for(final i in items.where((i)=>i.status==status))LongPressDraggable<Idea>(data:i,feedback:Material(child:SizedBox(width:250,child:ListTile(title:Text(i.title)))),child:tile(i))]))
   ]))))
@@ -105,13 +106,13 @@ class _CreativePageState extends State<CreativePage>{
    Row(mainAxisAlignment:MainAxisAlignment.center,children:[IconButton(onPressed:()=>setState(()=>month=DateTime(month.year,month.month-1)),icon:const Icon(Icons.chevron_left)),Text('${month.year} / ${month.month}',style:Theme.of(context).textTheme.titleLarge),IconButton(onPressed:()=>setState(()=>month=DateTime(month.year,month.month+1)),icon:const Icon(Icons.chevron_right))]),
    Expanded(child:GridView.builder(gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7,childAspectRatio:1.15),itemCount:offset+count,itemBuilder:(c,n){
     if(n<offset)return const SizedBox.shrink();final day=n-offset+1;final due=items.where((i)=>i.due?.year==month.year&&i.due?.month==month.month&&i.due?.day==day).toList();
-    return Card(child:InkWell(onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(title:Text('${month.year}-${month.month}-$day'),content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[if(due.isEmpty)const Text('No scheduled ideas'),for(final i in due)tile(i)]))))),child:Padding(padding:const EdgeInsets.all(6),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('$day'),Expanded(child:ListView(children:[for(final i in due.take(3))Text(i.title,maxLines:1,overflow:TextOverflow.ellipsis)])),if(due.isNotEmpty)Text('${due.length} scheduled',style:const TextStyle(fontSize:10))]))));
+    return GlassCard(child:InkWell(onTap:()=>showWorkspaceDialog<void>(context:context,builder:(_)=>AlertDialog(title:Text('${month.year}-${month.month}-$day'),content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[if(due.isEmpty)const Text('No scheduled ideas'),for(final i in due)tile(i)]))))),child:Padding(padding:const EdgeInsets.all(6),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('$day'),Expanded(child:ListView(children:[for(final i in due.take(3))Text(i.title,maxLines:1,overflow:TextOverflow.ellipsis)])),if(due.isNotEmpty)Text('${due.length} scheduled',style:const TextStyle(fontSize:10))]))));
    }))
   ]);
  }
  Widget progress(WorkspaceStore s)=>ListView(children:[for(final project in s.collections.where((c)=>c.parentId==null&&!c.archived))Builder(builder:(c){
   final list=s.filter(collectionId:project.id);final done=list.where((i)=>i.status==IdeaStatus.done).length;
-  return Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(project.name,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),LinearProgressIndicator(value:list.isEmpty?0:done/list.length),Text('$done / ${list.length} completed'),TextButton(onPressed:()=>s.archive(project.id,true),child:const Text('Archive project'))])));
+  return GlassCard(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(project.name,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),LinearProgressIndicator(value:list.isEmpty?0:done/list.length),Text('$done / ${list.length} completed'),TextButton(onPressed:()=>s.archive(project.id,true),child:const Text('Archive project'))])));
  })]);
  Widget archive(WorkspaceStore s)=>ListView(children:[for(final c in s.collections.where((x)=>x.archived))ListTile(leading:const Icon(Icons.archive_outlined),title:Text(c.name),trailing:TextButton(onPressed:()=>s.archive(c.id,false),child:const Text('Restore'))),for(final i in s.archivedIdeas)tile(i)]);
  Widget mind(WorkspaceStore s){
@@ -122,7 +123,7 @@ class _CreativePageState extends State<CreativePage>{
     for(final i in list)Positioned(left:positions[i.id]!.dx,top:positions[i.id]!.dy,child:Draggable<Idea>(data:i,feedback:Material(child:SizedBox(width:170,child:ListTile(title:Text(i.title)))),childWhenDragging:const SizedBox(width:170,height:64),onDragEnd:(d){
       final box=boardKey.currentContext?.findRenderObject() as RenderBox?;if(box==null)return;
       final local=box.globalToLocal(d.offset);s.patchIdea(i.id,{'mapX':local.dx.clamp(0,3800).toDouble(),'mapY':local.dy.clamp(0,3900).toDouble()});
-    },child:SizedBox(width:170,child:Card(child:ListTile(title:Text(i.title,maxLines:2,overflow:TextOverflow.ellipsis),onTap:()=>editDetails(context,s,i))))))
+    },child:SizedBox(width:170,child:GlassCard(child:ListTile(title:Text(i.title,maxLines:2,overflow:TextOverflow.ellipsis),onTap:()=>editDetails(context,s,i))))))
   ])));
  }
  Widget canvas(WorkspaceStore s){
@@ -140,13 +141,13 @@ class DrawingCanvas extends StatefulWidget{
  @override State<DrawingCanvas> createState()=>_DrawingCanvasState();
 }
 class _DrawingCanvasState extends State<DrawingCanvas>{
- late List<List<Offset>> strokes;bool drawing=false;Color ink=const Color(0xff8976ea);
+ late List<List<Offset>> strokes;bool drawing=false;
  @override void initState(){super.initState();strokes=(widget.idea.extra['drawing'] as List? ?? []).map((s)=>(s as List).map((p)=>Offset((p[0] as num).toDouble(),(p[1] as num).toDouble())).toList()).toList();}
  Future<void> save()=>widget.store.patchIdea(widget.idea.id,{'drawing':strokes.map((s)=>s.map((p)=>[p.dx.round(),p.dy.round()]).toList()).toList()});
- @override Widget build(BuildContext context)=>Column(children:[Row(children:[TextButton(onPressed:(){if(strokes.isNotEmpty){setState(()=>strokes.removeLast());save();}},child:const Text('Undo')),TextButton(onPressed:()=>save(),child:const Text('Save drawing')),const Text('Pan with scrollbars')]),Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:GestureDetector(onPanStart:(d){drawing=strokes.length<100;if(drawing)setState(()=>strokes.add([d.localPosition]));},onPanUpdate:(d){if(drawing&&strokes.isNotEmpty&&strokes.last.length<300)setState(()=>strokes.last.add(d.localPosition));},onPanEnd:(_){drawing=false;save();},onPanCancel:(){drawing=false;save();},child:CustomPaint(size:const Size(1800,1200),painter:SketchPainter(strokes,ink))))))]);
+ @override Widget build(BuildContext context)=>Column(children:[Row(children:[TextButton(onPressed:(){if(strokes.isNotEmpty){setState(()=>strokes.removeLast());save();}},child:const Text('Undo')),TextButton(onPressed:()=>save(),child:const Text('Save drawing')),const Text('Pan with scrollbars')]),Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:GestureDetector(onPanStart:(d){drawing=strokes.length<100;if(drawing)setState(()=>strokes.add([d.localPosition]));},onPanUpdate:(d){if(drawing&&strokes.isNotEmpty&&strokes.last.length<300)setState(()=>strokes.last.add(d.localPosition));},onPanEnd:(_){drawing=false;save();},onPanCancel:(){drawing=false;save();},child:CustomPaint(size:const Size(1800,1200),painter:SketchPainter(strokes,Theme.of(context).colorScheme.primary,Theme.of(context).colorScheme.surface))))))]);
 }
 class SketchPainter extends CustomPainter{
- SketchPainter(this.lines,this.color);final List<List<Offset>> lines;final Color color;
- @override void paint(Canvas c,Size s){c.drawRect(Offset.zero&s,Paint()..color=const Color(0xff212139));final pen=Paint()..color=color..strokeWidth=3..strokeCap=StrokeCap.round;for(final line in lines){if(line.length==1)c.drawCircle(line.first,1.5,pen);for(var n=1;n<line.length;n++){c.drawLine(line[n-1],line[n],pen);}}}
+ SketchPainter(this.lines,this.color,this.surface);final List<List<Offset>> lines;final Color color,surface;
+ @override void paint(Canvas c,Size s){c.drawRect(Offset.zero&s,Paint()..color=surface);final pen=Paint()..color=color..strokeWidth=3..strokeCap=StrokeCap.round;for(final line in lines){if(line.length==1)c.drawCircle(line.first,1.5,pen);for(var n=1;n<line.length;n++){c.drawLine(line[n-1],line[n],pen);}}}
  @override bool shouldRepaint(covariant SketchPainter old)=>true;
 }
