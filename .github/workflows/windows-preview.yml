@@ -43,7 +43,7 @@ jobs:
           if ($cpp -notmatch 'L"Tworivo"') { throw 'Unexpected Flutter window title' }
           $pattern = '(?s)(int\s+APIENTRY\s+wWinMain\s*\([^)]*\)\s*\{)'
           if ([regex]::Matches($cpp,$pattern).Count -ne 1) { throw 'Unexpected Flutter runner entry point' }
-          $cpp = '#include "single_instance.h"' + [Environment]::NewLine + [regex]::Replace($cpp,$pattern,{ param($match) $match.Value + [Environment]::NewLine + '  TworivoSingleInstance instance;' + [Environment]::NewLine + '  if (!instance.AcquireOrActivate()) return 0;' })
+          $cpp = '#include "single_instance.h"' + [Environment]::NewLine + [regex]::Replace($cpp,$pattern,{ param($match) $match.Value + [Environment]::NewLine + '  TworivoSingleInstance tworivo_instance_guard;' + [Environment]::NewLine + '  if (!tworivo_instance_guard.AcquireOrActivate()) return 0;' })
           Set-Content $file -Value $cpp -Encoding utf8
       - name: Resolve dependencies
         run: flutter pub get
