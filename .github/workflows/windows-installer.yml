@@ -1,0 +1,87 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-installer.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: tworivo-installer
+  cancel-in-progress: false
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: Tworivo-Windows-x64
+          run-id: 46605140041
+          github-token: ${{ github.token }}
+          path: installer/payload
+      - name: Validate application and include Visual C++ runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($f in @('tworivo.exe','flutter_windows.dll','sqlite3.dll','data/flutter_assets')) {
+            if (-not (Test-Path "installer/payload/$f")) { throw "Missing payload: $f" }
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -property installationPath
+          $redist = Get-ChildItem "$vs/VC/Redist/MSVC" -Directory | Sort-Object Name -Descending | ForEach-Object {
+            Get-ChildItem "$($_.FullName)/x64" -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue
+          } | Select-Object -First 1
+          if (-not $redist) { throw 'Visual C++ redistributable files not found' }
+          Copy-Item "$($redist.FullName)/*.dll" installer/payload -Force
+      - name: Compile Inno Setup installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          & $iscc installer/Tworivo.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = 'installer/output/Tworivo-Setup.exe'
+          if (-not (Test-Path $setup)) { throw 'Installer missing' }
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $setup))
+          if ($bytes.Length -lt 1000000 -or $bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Invalid installer PE' }
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
+      - name: Smoke test installation and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'Tworivo-Installer-SmokeTest'
+          $p = Start-Process (Resolve-Path 'installer/output/Tworivo-Setup.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=""',"/DIR=`"$dir`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+          foreach ($f in @('tworivo.exe','flutter_windows.dll','sqlite3.dll','data/flutter_assets','unins000.exe')) {
+            if (-not (Test-Path "$dir/$f")) { throw "Installed file missing: $f" }
+          }
+          $u = Start-Process "$dir/unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0 -or (Test-Path "$dir/tworivo.exe")) { throw 'Uninstaller failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tworivo-Setup
+          path: installer/output/Tworivo-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish test prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release view v0.8.0-preview --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v0.8.0-preview installer/output/Tworivo-Setup.exe --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            gh release create v0.8.0-preview installer/output/Tworivo-Setup.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Tworivo 0.8.0 - Windows test installer" --notes "Unsigned Windows x64 test installer. Installs for the current user with Start menu shortcut, optional desktop shortcut and uninstall support. Application runtime and real-device sync still require testing."
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
