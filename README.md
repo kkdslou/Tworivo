@@ -6,7 +6,7 @@
   <sub>Pomyśl. Zapisz. Stwórz.</sub>
   <br><br>
 
-  <a href="#development-status"><img src="https://img.shields.io/badge/version-0.11.1-9b87f5?style=for-the-badge" alt="Version 0.11.1"></a>
+  <a href="#development-status"><img src="https://img.shields.io/badge/version-0.16.0-9b87f5?style=for-the-badge" alt="Version 0.16.0"></a>
   <img src="https://img.shields.io/badge/status-source%20preview-6c5ca9?style=for-the-badge" alt="Source preview">
   <a href="https://flutter.dev/"><img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter"></a>
   <a href="https://developers.cloudflare.com/workers/"><img src="https://img.shields.io/badge/Cloudflare-F48120?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare"></a>
@@ -30,7 +30,7 @@ Tworivo is a free-to-use personal workspace in development for ideas, notes, cre
 Write on your PC, continue on your phone, organize a project and share only the ideas you choose. A Glass-inspired interface keeps the focus on your work.
 
 > [!NOTE]
-> **Creative preview source v0.11.1.** A verified Windows 0.8.0 installer is available in [Releases](https://github.com/kkdslou/Tworivo/releases); the new build is being validated by its workflow. The Cloudflare Worker has been uploaded and its public subdomain enabled; public HTTP health and real-device synchronization have not yet been verified. Native platform runners and Flutter tests remain pending.
+> **Creative preview source v0.16.0.** A verified Windows 0.8.0 installer is available in [Releases](https://github.com/kkdslou/Tworivo/releases); the new build is being validated by its workflow. The Cloudflare Worker has been uploaded and its public subdomain enabled; public HTTP health and real-device synchronization have not yet been verified. Native platform runners and Flutter tests remain pending.
 
 <div align="center">
   <img src="docs/workspace-preview.svg" width="100%" alt="Illustrated design concept showing the Tworivo workspace, project navigation, note editor, and mobile layout">
@@ -115,6 +115,10 @@ Write on your PC, continue on your phone, organize a project and share only the 
 </table>
 
 All items above describe source implementations, not certified platform compatibility. AI handoff copies your selected content to the clipboard and opens the service; nothing is submitted automatically.
+
+## Workspace Hub update
+
+Dashboard, focus mode, command palette, split views, timeline, project statistics, local note spaces, custom fields and reusable themes/templates. Windows update downloads require confirmation and a release digest. Shared encrypted documents have separate permissions; server rollout and integration testing pending. [Scope and limitations](docs/hub-update.md).
 
 ## Global customization
 

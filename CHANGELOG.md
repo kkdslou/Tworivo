@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 — Workspace Hub preview
+- Configurable dashboard, Focus Mode, command palette, split views, statistics, timeline and custom fields.
+- Local note spaces and reusable themes/templates.
+- Confirmed SHA-256 checked installer download, advance reminders, reduced redundant notifications.
+- Isolated shared documents and owner/editor/viewer roles; server deployment and integration pending.
+
+
 ## 0.11.1 — Global appearance
 - Global wallpaper and theme across Flutter pages, menus, dialogs and lock screen; private wallpaper hidden while locked.
 - Custom RGB/HEX accent, gradient, five presets, light/dark/system, three panel styles, panel and wallpaper blur, corner radius, borders, text scale, font family, density, sidebar width and reduced motion.

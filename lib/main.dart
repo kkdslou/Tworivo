@@ -6,6 +6,8 @@ import 'appearance.dart';
 import 'desktop.dart';
 import 'creative.dart';
 import 'system_tools.dart';
+import 'hub.dart';
+import 'shared_projects.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'workspace.dart';
@@ -64,6 +66,16 @@ class _WorkspacePageState extends State<WorkspacePage> {
   DesktopController? desktop;
   late final SystemTools system;
   void openTool(Widget page,bool mobile){if(mobile)Navigator.pop(context);Navigator.of(context).push(MaterialPageRoute(builder:(_)=>page));}
+  static const hubs={'Dashboard':Icons.dashboard_outlined,'Focus Mode':Icons.center_focus_strong,'Split View':Icons.vertical_split_outlined,'Statistics':Icons.bar_chart,'Timeline':Icons.timeline,'Theme & Template Store':Icons.storefront_outlined,'Workspaces':Icons.workspaces};
+  void openHub(String mode,[bool mobile=false])=>openTool(HubPage(store:store,mode:mode,edit:(i)=>edit(i)),mobile);
+  Future<void> palette()async{
+    if(widget.lock.locked||ModalRoute.of(context)?.isCurrent!=true)return;
+    String query='';
+    final commands=['New idea','Appearance','System settings','Shared projects',...hubs.keys,'Kanban','Calendar','Mind Map','Canvas','Progress','Archive','Quick notes'];
+    final result=await showWorkspaceDialog<String>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setLocal)=>AlertDialog(title:const Text('Command palette'),content:SizedBox(width:420,height:360,child:Column(children:[TextField(autofocus:true,decoration:const InputDecoration(hintText:'Search commands',prefixIcon:Icon(Icons.search)),onChanged:(v)=>setLocal(()=>query=v)),Expanded(child:ListView(children:[for(final cmd in commands.where((x)=>x.toLowerCase().contains(query.toLowerCase())))ListTile(title:Text(cmd),onTap:()=>Navigator.pop(c,cmd))]))])))));
+    if(!mounted||result==null||widget.lock.locked)return;
+    if(result=='New idea'){await edit();}else if(result=='Appearance'){openTool(AppearancePage(store:store),false);}else if(result=='System settings'){openTool(SystemPage(tools:system),false);}else if(result=='Shared projects'){openTool(SharedProjectsPage(store:store),false);}else if(result=='Quick notes'){openTool(QuickNotes(store:store),false);}else if(hubs.containsKey(result)){openHub(result);}else{openTool(CreativePage(store:store,mode:result,edit:(i)=>edit(i),project:collectionId),false);}
+  }
   @override void initState(){super.initState();system=SystemTools(store,widget.lock);system.start();desktop=DesktopController(store,widget.lock,widget.sync,(){if(mounted&&!widget.lock.locked&&ModalRoute.of(context)?.isCurrent==true)edit();});desktop!.start();}
   @override void dispose(){desktop?.dispose();system.dispose();super.dispose();}
   String query='';
@@ -129,6 +141,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
             leading:const Icon(Icons.folder_outlined),title:Text(folder.name),onTap:()=>go(folder.id))
       ],
       const Divider(),
+      ListTile(leading:const Icon(Icons.search),title:const Text('Command palette'),subtitle:const Text('Ctrl + K'),onTap:(){if(mobile)Navigator.pop(context);palette();}),
+      for(final entry in hubs.entries)ListTile(leading:Icon(entry.value),title:Text(entry.key),onTap:()=>openHub(entry.key,mobile)),
+      ListTile(leading:const Icon(Icons.group_outlined),title:const Text('Shared projects'),onTap:()=>openTool(SharedProjectsPage(store:store),mobile)),
+      const Divider(),
       for(final entry in {'Kanban':Icons.view_kanban_outlined,'Calendar':Icons.calendar_month,'Progress':Icons.insights,'Mind Map':Icons.hub_outlined,'Canvas':Icons.draw_outlined,'Archive':Icons.archive_outlined}.entries)
         ListTile(leading:Icon(entry.value),title:Text(tr(store,entry.key)),onTap:()=>openTool(CreativePage(store:store,mode:entry.key,edit:(i)=>edit(i),project:entry.key=='Archive'||entry.key=='Progress'?null:collectionId),mobile)),
       ListTile(leading:const Icon(Icons.sticky_note_2_outlined),title:Text(tr(store,'Quick notes')),onTap:()=>openTool(QuickNotes(store:store),mobile)),
@@ -147,7 +163,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
     final chosen=visible.where((i)=>selected.contains(i.id)).toList();
     return LayoutBuilder(builder:(context,limits){
       final mobile=limits.maxWidth<store.sidebarWidth+500;
-      return Scaffold(backgroundColor:Colors.transparent,drawer:mobile?Drawer(child:navigation(true)):null,
+      return CallbackShortcuts(bindings:{const SingleActivator(LogicalKeyboardKey.keyK,control:true):()=>palette()},child:Focus(autofocus:true,child:Scaffold(backgroundColor:Colors.transparent,drawer:mobile?Drawer(child:navigation(true)):null,
         body:SafeArea(child:Padding(padding:EdgeInsets.all(mobile?10:20),child:Row(children:[
             if(!mobile)...[SizedBox(width:store.sidebarWidth,child:GlassPanel(padding:const EdgeInsets.all(8),child:navigation(false))),const SizedBox(width:16)],
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -179,22 +195,23 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       Expanded(child:InkWell(onTap:()=>edit(idea),child:Text(idea.title,style:Theme.of(context).textTheme.titleLarge))),
                       IconButton(tooltip:'Pin',onPressed:()=>store.togglePin(idea),icon:Icon(idea.pinned?Icons.push_pin:Icons.push_pin_outlined)),
                       IconButton(tooltip:'Favorite',onPressed:()=>store.toggleFavorite(idea),icon:Icon(idea.favorite?Icons.star:Icons.star_border)),
-                      PopupMenuButton<String>(onSelected:(v){if(v=='details'){editDetails(context,store,idea);}else if(v=='edit'){edit(idea);}else if(v=='copy'){copy([idea]);}else if(v=='share'){share([idea]);}else if(v=='delete'){remove(idea);}},itemBuilder:(_)=>[
-                        const PopupMenuItem(value:'details',child:Text('Deadline, links & attachments')),const PopupMenuItem(value:'edit',child:Text('Edit')),const PopupMenuItem(value:'copy',child:Text('Copy')),
+                      PopupMenuButton<String>(onSelected:(v){if(v=='fields'){customFields(context,store,idea);}else if(v=='details'){editDetails(context,store,idea);}else if(v=='edit'){edit(idea);}else if(v=='copy'){copy([idea]);}else if(v=='share'){share([idea]);}else if(v=='delete'){remove(idea);}},itemBuilder:(_)=>[
+                        const PopupMenuItem(value:'fields',child:Text('Custom fields')),const PopupMenuItem(value:'details',child:Text('Deadline, links & attachments')),const PopupMenuItem(value:'edit',child:Text('Edit')),const PopupMenuItem(value:'copy',child:Text('Copy')),
                         const PopupMenuItem(value:'share',child:Text('Share')),const PopupMenuItem(value:'delete',child:Text('Delete'))
                       ])
                     ]),
                     Padding(padding:const EdgeInsets.only(left:12),child:Text(idea.body,maxLines:4,overflow:TextOverflow.ellipsis)),
                     if(idea.due!=null||idea.attachments.isNotEmpty||idea.links.isNotEmpty)Text('${idea.due==null?'':idea.due!.toString().substring(0,16)} · ${idea.attachments.length} files · ${idea.links.length} links',style:Theme.of(context).textTheme.bodySmall),
+                    if(idea.extra['fields'] is Map)Wrap(spacing:6,children:[for(final e in (idea.extra['fields'] as Map).entries)Chip(label:Text('${e.key}: ${e.value}'))]),
                     if(idea.tags.isNotEmpty)Wrap(spacing:6,children:[for(final t in idea.tags)Chip(label:Text(t))]),
                     if(idea.image!=null)Image.memory(base64Decode(idea.image!),height:100,errorBuilder:(_,__,___)=>const SizedBox.shrink()),
                     const SizedBox(height:8),
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ]));
                 })),
-              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.11.1',style:Theme.of(context).textTheme.bodySmall))
+              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.16.0',style:Theme.of(context).textTheme.bodySmall))
             ]))
-          ]))));
+          ]))))));
     });
   });
 }

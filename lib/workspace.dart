@@ -108,6 +108,12 @@ class WorkspaceStore extends ChangeNotifier {
   Future<void> customize(Map<String,dynamic> patch){_applyAppearance(patch);return persist();}
   Future<void> resetAppearance(){_applyAppearance({'themeChoice':'dark','dark':true,'accent':0xff8976ea,'blur':16,'opacity':.12,'background':'aurora','panelStyle':'glass','wallpaperFit':'cover','fontChoice':'system','cornerRadius':24,'wallpaperDim':.55,'wallpaperBlur':0,'textScale':1,'sidebarWidth':260,'borderOpacity':.16,'backgroundStart':0xff13182e,'backgroundEnd':0xff292044,'showBorders':true,'compact':false,'reducedMotion':false});customBackground=null;return persist();}
 
+  Map<String,dynamic> hubSettings={'widgets':['Overview','Upcoming','Pinned','Recent'],'templates':<dynamic>[],'spaces':<dynamic>[],'themes':<dynamic>[],'reminderMinutes':60};
+  Future<void> hubPrefs(Map<String,dynamic> patch){hubSettings={...hubSettings,...patch};return persist();}
+  int get reminderMinutes=>(hubSettings['reminderMinutes'] as num? ?? 60).toInt().clamp(0,1440).toInt();
+  Future<void> createProjectFromTemplate(String name,String body)async{
+    final id=_uuid.v4();_collections.add(Collection(id,name.trim()));await saveIdea(title:'Project plan',body:body,collectionId:id);
+  }
   bool autoBackup=true, reminderEnabled=true, autoCheckUpdates=true;
   String shortcut='N';
   Set<String> notified={};
@@ -140,15 +146,17 @@ class WorkspaceStore extends ChangeNotifier {
     dark = j['dark'] as bool? ?? true;
     accent=j['accent'] as int? ?? accent;blur=(j['blur'] as num? ?? blur).toDouble().clamp(0.0,30.0).toDouble();opacity=(j['opacity'] as num? ?? opacity).toDouble().clamp(.05,.8).toDouble();language=j['language'] as String? ?? 'en';background=j['background'] as String? ?? 'aurora';customBackground=j['customBackground'] as String?;trayEnabled=j['trayEnabled']==true;autoBackup=j['autoBackup']!=false;reminderEnabled=j['reminderEnabled']!=false;autoCheckUpdates=j['autoCheckUpdates']!=false;shortcut=j['shortcut'] as String? ?? 'N';notified=(j['notified'] as List? ?? []).whereType<String>().toSet();
     _applyAppearance(Map<String,dynamic>.from(j['appearance'] as Map? ?? {}));
+    hubSettings={...hubSettings,...Map<String,dynamic>.from(j['hubSettings'] as Map? ?? {})};
     notifyListeners();
   }
   Future<void> persist() {
     final snapshot = jsonEncode({'version':1, 'ideas':_ideas.map((e)=>e.toJson()).toList(),
-      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase,'accent':accent,'blur':blur,'opacity':opacity,'language':language,'background':background,'customBackground':customBackground,'trayEnabled':trayEnabled,'autoBackup':autoBackup,'reminderEnabled':reminderEnabled,'autoCheckUpdates':autoCheckUpdates,'shortcut':shortcut,'notified':notified.toList(),'appearance':appearanceSettings});
+      'collections':_collections.map((e)=>e.toJson()).toList(), 'dark':dark, 'syncBase':syncBase,'accent':accent,'blur':blur,'opacity':opacity,'language':language,'background':background,'customBackground':customBackground,'trayEnabled':trayEnabled,'autoBackup':autoBackup,'reminderEnabled':reminderEnabled,'autoCheckUpdates':autoCheckUpdates,'shortcut':shortcut,'notified':notified.toList(),'appearance':appearanceSettings,'hubSettings':hubSettings});
     _pending = _pending.then((_) async {
+      final previousError=saveError;
       try { await repository.write(snapshot); saveError = null; }
       catch (_) { saveError = 'Could not save locally. Retry before closing.'; }
-      notifyListeners();
+      if(previousError!=saveError)notifyListeners();
     });
     notifyListeners();
     return _pending;
