@@ -201,7 +201,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ]));
                 })),
-              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.7.1',style:Theme.of(context).textTheme.bodySmall))
+              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.8.0',style:Theme.of(context).textTheme.bodySmall))
             ]))
           ])))));
     });

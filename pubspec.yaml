@@ -1,7 +1,7 @@
 name: tworivo
 description: A personal workspace for ideas and creative projects.
 publish_to: 'none'
-version: 0.7.1+8
+version: 0.8.0+9
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
@@ -16,6 +16,7 @@ dependencies:
   local_auth: ^2.3.0
   sqflite: ^2.4.1
   sqflite_common_ffi: ^2.3.4
+  sqlite3_flutter_libs: ^0.5.32
   path_provider: ^2.1.5
   path: ^1.9.0
   file_picker: ^8.3.7

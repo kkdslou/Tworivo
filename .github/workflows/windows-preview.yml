@@ -1,0 +1,78 @@
+name: Windows test build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-preview.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: tworivo-windows-preview
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+          cache: true
+      - name: Generate Windows runner only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          flutter config --enable-windows-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path windows/CMakeLists.txt)) {
+            $scaffold = Join-Path $env:RUNNER_TEMP 'tworivo_scaffold'
+            flutter create --platforms=windows --project-name tworivo --org com.tworivo --no-pub $scaffold
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Copy-Item "$scaffold/windows" -Destination . -Recurse
+          }
+          Copy-Item assets/tray.ico windows/runner/resources/app_icon.ico -Force
+          $file = 'windows/runner/main.cpp'
+          $cpp = Get-Content $file -Raw
+          $cpp.Replace('L"tworivo"', 'L"Tworivo"') | Set-Content $file
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Static analysis (errors fail)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Unit tests
+        run: flutter test
+      - name: Compile Windows x64 release
+        run: flutter build windows --release
+      - name: Validate and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'build/windows/x64/runner/Release'
+          if (-not (Test-Path "$dir/tworivo.exe")) { throw 'Expected executable not found' }
+          if (-not (Test-Path "$dir/flutter_windows.dll")) { throw 'Flutter runtime missing' }
+          if (-not (Test-Path "$dir/data/flutter_assets")) { throw 'Flutter assets missing' }
+          if (-not (Test-Path "$dir/sqlite3.dll")) { throw 'SQLite runtime missing' }
+          $exe = Get-Item "$dir/tworivo.exe"
+          if ($exe.Length -lt 1024) { throw 'Invalid executable' }
+          $bytes = [IO.File]::ReadAllBytes($exe.FullName)
+          if ($bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Invalid PE header' }
+          $out = Join-Path $env:RUNNER_TEMP 'Tworivo-Windows-x64'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          Copy-Item "$dir/*" $out -Recurse
+          @'
+          Tworivo Windows x64 — test build
+          Extract the entire ZIP, then run tworivo.exe.
+          Keep the DLL and data folders alongside the executable.
+          Unsigned preview: use test ideas, not your only copy of important data.
+          '@ | Set-Content "$out/START-HERE.txt"
+          Get-FileHash "$out/tworivo.exe" -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tworivo-Windows-x64
+          path: ${{ runner.temp }}/Tworivo-Windows-x64/
+          if-no-files-found: error
+          retention-days: 14
