@@ -27,7 +27,9 @@ class DeviceSync extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer, _debounce;
   StreamSubscription<List<ConnectivityResult>>? _network;
   void _localChange(){
-    if(!linked||busy||revoked||equivalentSnapshots(store.syncBase,store.snapshot()))return;
+    if(!linked||busy||revoked)return;
+    if(_debounce?.isActive==true)return;
+    if(equivalentSnapshots(store.syncBase,store.snapshot()))return;
     _debounce?.cancel();
     _debounce=Timer(const Duration(milliseconds:700),()=>unawaited(sync()));
   }

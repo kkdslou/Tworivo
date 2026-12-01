@@ -15,7 +15,7 @@ import 'workspace.dart';
 import 'vault.dart';
 import 'app_lock.dart';
 
-const appVersion='0.16.0';
+const appVersion='0.16.1';
 const releases='https://github.com/kkdslou/Tworivo/releases';
 bool newer(String version){
  final m=RegExp(r'^v?(\d+)\.(\d+)\.(\d+)(?:-preview)?$').firstMatch(version);
@@ -171,7 +171,7 @@ class _QuickNotesState extends State<QuickNotes>{
  @override void dispose(){input.dispose();if(top)unawaited(windowManager.setAlwaysOnTop(false).catchError((_){}));super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(flexibleSpace:const GlobalGlassBackdrop(),title:const Text('Quick notes'),actions:[if(Platform.isWindows||Platform.isLinux)IconButton(tooltip:'Always on top',icon:Icon(top?Icons.push_pin:Icons.push_pin_outlined),onPressed:()async{await windowManager.setAlwaysOnTop(!top);if(mounted)setState(()=>top=!top);})]),body:Padding(padding:const EdgeInsets.all(20),child:Column(children:[
   TextField(controller:input,minLines:3,maxLines:7,decoration:const InputDecoration(labelText:'Capture a thought')),
-  FilledButton(onPressed:()async{final text=input.text.trim();if(text.isEmpty)return;await widget.store.saveIdea(title:text.split('\n').first,body:text,tags:['quick-note']);input.clear();},child:const Text('Save quick note')),
+  FilledButton(onPressed:()async{final text=input.text.trim();if(text.isEmpty)return;await widget.store.saveIdea(title:text.split('\n').first,body:text,tags:['quick-note']);if(mounted)input.clear();},child:const Text('Save quick note')),
   Expanded(child:ListenableBuilder(listenable:widget.store,builder:(context,_)=>ListView(children:[for(final i in widget.store.activeIdeas.where((i)=>i.tags.contains('quick-note')))GlassCard(child:ListTile(title:Text(i.title),subtitle:Text(i.body,maxLines:3,overflow:TextOverflow.ellipsis)))])))
  ])));
 }

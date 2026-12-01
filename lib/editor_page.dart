@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'workspace.dart';
@@ -26,7 +25,7 @@ class _IdeaEditorState extends State<IdeaEditor>{
   }
   @override Widget build(BuildContext context){
     final s=widget.store;
-    return AlertDialog(title:Text(widget.idea==null?tr(s,'New idea'):'Edit idea'),content:SizedBox(width:650,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    return AlertDialog(insetPadding:const EdgeInsets.symmetric(horizontal:12,vertical:12),title:Text(widget.idea==null?tr(s,'New idea'):'Edit idea'),content:SizedBox(width:650,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       TextField(controller:title,autofocus:true,onChanged:(_)=>setState((){}),decoration:InputDecoration(labelText:tr(s,'Title'))),
       if(widget.idea==null)DropdownButtonFormField<String>(decoration:const InputDecoration(labelText:'Template'),items:const [DropdownMenuItem(value:'game',child:Text('Game')),DropdownMenuItem(value:'app',child:Text('App')),DropdownMenuItem(value:'website',child:Text('Website'))],onChanged:(v){if(body.text.isNotEmpty)return;body.text=v=='game'?'## Concept\n\n## Gameplay\n\n## Art\n\n## Tasks\n- [ ] ':v=='app'?'## Purpose\n\n## Features\n\n## Platforms\n\n## Tasks\n- [ ] ':'## Purpose\n\n## Pages\n\n## Design\n\n## Tasks\n- [ ] ';}),
       Wrap(spacing:3,children:[
@@ -39,7 +38,7 @@ class _IdeaEditorState extends State<IdeaEditor>{
         IconButton(tooltip:'Attach image (180 KB max)',icon:const Icon(Icons.image),onPressed:()async{try{final value=await FileTools.image();if(value!=null&&mounted)setState(()=>image=value);}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Image exceeds 180 KB or cannot be opened')));}})
       ]),
       if(preview)MarkdownBody(data:body.text,imageBuilder:(uri,title,alt)=>Text(alt??'[External image hidden]'))else TextField(controller:body,minLines:6,maxLines:14,decoration:InputDecoration(labelText:tr(s,'Your idea'))),
-      if(image!=null)...[Image.memory(base64Decode(image!),height:120,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Text('Invalid image')),TextButton(onPressed:()=>setState(()=>image=null),child:const Text('Remove image'))],
+      if(image!=null)...[SafeWorkspaceImage(data:image!,height:120),TextButton(onPressed:()=>setState(()=>image=null),child:const Text('Remove image'))],
       TextField(controller:tags,decoration:InputDecoration(labelText:tr(s,'Tags'),hintText:'game, ui, design')),
       DropdownButtonFormField<String>(value:s.collections.any((c)=>c.id==collection)?collection:'',isExpanded:true,decoration:const InputDecoration(labelText:'Project / folder'),items:[const DropdownMenuItem(value:'',child:Text('Inbox')),for(final c in s.collections)DropdownMenuItem(value:c.id,child:Text(s.collectionName(c.id),overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>collection=v??'')),
       DropdownButtonFormField<IdeaStatus>(value:status,decoration:const InputDecoration(labelText:'Status'),items:[for(final v in IdeaStatus.values)DropdownMenuItem(value:v,child:Text(v.name))],onChanged:(v)=>setState(()=>status=v??IdeaStatus.idea)),

@@ -86,7 +86,7 @@ class _WorkspaceBackgroundState extends State<WorkspaceBackground>{
   return Stack(fit:StackFit.expand,children:[
    RepaintBoundary(child:Stack(fit:StackFit.expand,children:[
     DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:colors))),
-    if(image!=null)ClipRect(child:ImageFiltered(imageFilter:ImageFilter.blur(sigmaX:s.wallpaperBlur,sigmaY:s.wallpaperBlur),child:Image.memory(image,fit:fit,gaplessPlayback:true,errorBuilder:(_,__,___)=>const SizedBox.shrink()))),
+    if(image!=null)ClipRect(child:ImageFiltered(imageFilter:ImageFilter.blur(sigmaX:s.wallpaperBlur,sigmaY:s.wallpaperBlur),child:Image.memory(image,fit:fit,cacheWidth:1920,gaplessPlayback:true,errorBuilder:(_,__,___)=>const SizedBox.shrink()))),
     if(image!=null||s.background=='custom')ColoredBox(color:(dark?Colors.black:Colors.white).withValues(alpha:s.wallpaperDim))
    ])),widget.child
   ]);
@@ -145,7 +145,7 @@ class _AppearancePageState extends State<AppearancePage>{
  }
  Widget slider(String label,String key,double value,double min,double max,{String suffix='',int divisions=20})=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
   Text('$label · ${suffix=='%'?(value*100).round():value.round()}$suffix'),
-  Slider(value:value,min:min,max:max,divisions:divisions,onChanged:(v)=>s.customize({key:v}))
+  Slider(value:value,min:min,max:max,divisions:divisions,onChanged:(v)=>s.previewAppearance({key:v}),onChangeEnd:(_)=>s.persist())
  ]);
  Widget choice(String label,String key,String value,List<String> options)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),child:DropdownButtonFormField<String>(key:ValueKey('$key:$value'),initialValue:options.contains(value)?value:options.first,isExpanded:true,decoration:InputDecoration(labelText:label),items:[for(final x in options)DropdownMenuItem(value:x,child:Text(x))],onChanged:(v){if(v!=null)s.customize({key:v});}));
  Widget section(String title,List<Widget> items)=>Padding(padding:const EdgeInsets.only(bottom:16),child:GlassPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(title,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),...items])));
@@ -200,4 +200,18 @@ class _HexColorDialogState extends State<HexColorDialog>{
   TextField(controller:hex,decoration:InputDecoration(labelText:'HEX #RRGGBB',errorText:error),onChanged:(text){final raw=text.replaceFirst('#','');final n=raw.length==6?int.tryParse(raw,radix:16):null;setState((){if(n==null){error='Enter six hexadecimal digits';return;}r=(n>>16)&255;g=(n>>8)&255;b=n&255;error=null;});}),
   for(final (index,channel) in [r,g,b].indexed)Row(children:[Text(['R','G','B'][index]),Expanded(child:Slider(value:channel.toDouble(),min:0,max:255,divisions:255,onChanged:(v)=>update(v.round(),index))),SizedBox(width:35,child:Text('$channel'))])
  ]))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancel')),FilledButton(onPressed:error==null?()=>Navigator.pop(context,value):null,child:const Text('Apply'))]);
+}
+
+class SafeWorkspaceImage extends StatefulWidget{
+ const SafeWorkspaceImage({super.key,required this.data,required this.height,this.cacheHeight=400});
+ final String data;final double height;final int cacheHeight;
+ @override State<SafeWorkspaceImage> createState()=>_SafeWorkspaceImageState();
+}
+class _SafeWorkspaceImageState extends State<SafeWorkspaceImage>{
+ String? cached;Uint8List? bytes;
+ @override Widget build(BuildContext context){
+  if(cached!=widget.data){cached=widget.data;try{bytes=base64Decode(widget.data);}catch(_){bytes=null;}}
+  if(bytes==null)return const SizedBox.shrink();
+  return Image.memory(bytes!,height:widget.height,cacheHeight:widget.cacheHeight,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const SizedBox.shrink());
+ }
 }

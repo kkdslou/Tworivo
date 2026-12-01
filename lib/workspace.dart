@@ -105,6 +105,7 @@ class WorkspaceStore extends ChangeNotifier {
     textScale=number('textScale',textScale,.85,1.25);sidebarWidth=number('sidebarWidth',sidebarWidth,220,340);borderOpacity=number('borderOpacity',borderOpacity,0,.7);
     showBorders=flag('showBorders',showBorders);compact=flag('compact',compact);reducedMotion=flag('reducedMotion',reducedMotion);
   }
+  void previewAppearance(Map<String,dynamic> patch){_applyAppearance(patch);notifyListeners();}
   Future<void> customize(Map<String,dynamic> patch){_applyAppearance(patch);return persist();}
   Future<void> resetAppearance(){_applyAppearance({'themeChoice':'dark','dark':true,'accent':0xff8976ea,'blur':16,'opacity':.12,'background':'aurora','panelStyle':'glass','wallpaperFit':'cover','fontChoice':'system','cornerRadius':24,'wallpaperDim':.55,'wallpaperBlur':0,'textScale':1,'sidebarWidth':260,'borderOpacity':.16,'backgroundStart':0xff13182e,'backgroundEnd':0xff292044,'showBorders':true,'compact':false,'reducedMotion':false});customBackground=null;return persist();}
 

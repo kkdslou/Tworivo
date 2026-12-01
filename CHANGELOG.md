@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 — Responsive and tray polish
+- Scrollable workspace header and lazy idea list; compact controls, collapsible sidebar, responsive calendar, safer dropdowns and image previews.
+- Cache theme construction and thumbnail decoding; persist appearance slider settings once per interaction; reduce redundant sync comparisons.
+- Grouped native context menu with dashboard, quick notes, appearance, settings, lock/unlock and safe hide/exit. Respect Windows system menu styling.
+- Prevent hiding or exiting on a failed local save. Narrow-window regression tests; manual native tray and performance testing pending.
+
+
 ## 0.16.0 — Workspace Hub preview
 - Configurable dashboard, Focus Mode, command palette, split views, statistics, timeline and custom fields.
 - Local note spaces and reusable themes/templates.

@@ -102,11 +102,13 @@ class _CreativePageState extends State<CreativePage>{
  ]));
  Widget calendar(WorkspaceStore s){
   final count=DateUtils.getDaysInMonth(month.year,month.month),offset=DateTime(month.year,month.month,1).weekday-1;
+  final scheduled=items.where((i)=>i.due?.year==month.year&&i.due?.month==month.month).toList();
+  final compact=MediaQuery.sizeOf(context).width<720||MediaQuery.textScalerOf(context).scale(1)>1.2;
   return Column(children:[
    Row(mainAxisAlignment:MainAxisAlignment.center,children:[IconButton(onPressed:()=>setState(()=>month=DateTime(month.year,month.month-1)),icon:const Icon(Icons.chevron_left)),Text('${month.year} / ${month.month}',style:Theme.of(context).textTheme.titleLarge),IconButton(onPressed:()=>setState(()=>month=DateTime(month.year,month.month+1)),icon:const Icon(Icons.chevron_right))]),
-   Expanded(child:GridView.builder(gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7,childAspectRatio:1.15),itemCount:offset+count,itemBuilder:(c,n){
-    if(n<offset)return const SizedBox.shrink();final day=n-offset+1;final due=items.where((i)=>i.due?.year==month.year&&i.due?.month==month.month&&i.due?.day==day).toList();
-    return GlassCard(child:InkWell(onTap:()=>showWorkspaceDialog<void>(context:context,builder:(_)=>AlertDialog(title:Text('${month.year}-${month.month}-$day'),content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[if(due.isEmpty)const Text('No scheduled ideas'),for(final i in due)tile(i)]))))),child:Padding(padding:const EdgeInsets.all(6),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('$day'),Expanded(child:ListView(children:[for(final i in due.take(3))Text(i.title,maxLines:1,overflow:TextOverflow.ellipsis)])),if(due.isNotEmpty)Text('${due.length} scheduled',style:const TextStyle(fontSize:10))]))));
+   if(compact)Expanded(child:ListView(children:[for(final i in scheduled)tile(i),if(scheduled.isEmpty)const Center(child:Text('No scheduled ideas this month'))]))else Expanded(child:GridView.builder(gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:7,mainAxisExtent:105),itemCount:offset+count,itemBuilder:(c,n){
+    if(n<offset)return const SizedBox.shrink();final day=n-offset+1;final due=scheduled.where((i)=>i.due?.day==day).toList();
+    return GlassCard(child:InkWell(onTap:()=>showWorkspaceDialog<void>(context:context,builder:(_)=>AlertDialog(title:Text('${month.year}-${month.month}-$day'),content:SizedBox(width:380,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[if(due.isEmpty)const Text('No scheduled ideas'),for(final i in due)tile(i)]))))),child:Padding(padding:const EdgeInsets.all(6),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('$day'),Expanded(child:ListView(children:[for(final i in due.take(3))Text(i.title,maxLines:1,overflow:TextOverflow.ellipsis)])),if(due.isNotEmpty)Text('${due.length} scheduled',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10))]))));
    }))
   ]);
  }
@@ -128,7 +130,7 @@ class _CreativePageState extends State<CreativePage>{
  }
  Widget canvas(WorkspaceStore s){
   final i=items.where((x)=>x.id==selected).firstOrNull;
-  return Column(children:[DropdownButton<String>(value:i?.id,hint:const Text('Choose an idea to draw on'),items:[for(final x in items)DropdownMenuItem(value:x.id,child:Text(x.title))],onChanged:(v)=>setState(()=>selected=v)),if(i!=null)Expanded(child:DrawingCanvas(key:ValueKey(i.id),store:s,idea:i))else const Expanded(child:Center(child:Text('Choose an idea')))]);
+  return Column(children:[DropdownButton<String>(isExpanded:true,value:i?.id,hint:const Text('Choose an idea to draw on',overflow:TextOverflow.ellipsis),items:[for(final x in items)DropdownMenuItem(value:x.id,child:Text(x.title,maxLines:1,overflow:TextOverflow.ellipsis))],onChanged:(v)=>setState(()=>selected=v)),if(i!=null)Expanded(child:DrawingCanvas(key:ValueKey(i.id),store:s,idea:i))else const Expanded(child:Center(child:Text('Choose an idea')))]);
  }
 }
 class LinkPainter extends CustomPainter{
@@ -144,7 +146,7 @@ class _DrawingCanvasState extends State<DrawingCanvas>{
  late List<List<Offset>> strokes;bool drawing=false;
  @override void initState(){super.initState();strokes=(widget.idea.extra['drawing'] as List? ?? []).map((s)=>(s as List).map((p)=>Offset((p[0] as num).toDouble(),(p[1] as num).toDouble())).toList()).toList();}
  Future<void> save()=>widget.store.patchIdea(widget.idea.id,{'drawing':strokes.map((s)=>s.map((p)=>[p.dx.round(),p.dy.round()]).toList()).toList()});
- @override Widget build(BuildContext context)=>Column(children:[Row(children:[TextButton(onPressed:(){if(strokes.isNotEmpty){setState(()=>strokes.removeLast());save();}},child:const Text('Undo')),TextButton(onPressed:()=>save(),child:const Text('Save drawing')),const Text('Pan with scrollbars')]),Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:GestureDetector(onPanStart:(d){drawing=strokes.length<100;if(drawing)setState(()=>strokes.add([d.localPosition]));},onPanUpdate:(d){if(drawing&&strokes.isNotEmpty&&strokes.last.length<300)setState(()=>strokes.last.add(d.localPosition));},onPanEnd:(_){drawing=false;save();},onPanCancel:(){drawing=false;save();},child:CustomPaint(size:const Size(1800,1200),painter:SketchPainter(strokes,Theme.of(context).colorScheme.primary,Theme.of(context).colorScheme.surface))))))]);
+ @override Widget build(BuildContext context)=>Column(children:[Wrap(children:[TextButton(onPressed:(){if(strokes.isNotEmpty){setState(()=>strokes.removeLast());save();}},child:const Text('Undo')),TextButton(onPressed:()=>save(),child:const Text('Save drawing')),const Text('Pan with scrollbars')]),Expanded(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:SingleChildScrollView(child:GestureDetector(onPanStart:(d){drawing=strokes.length<100;if(drawing)setState(()=>strokes.add([d.localPosition]));},onPanUpdate:(d){if(drawing&&strokes.isNotEmpty&&strokes.last.length<300)setState(()=>strokes.last.add(d.localPosition));},onPanEnd:(_){drawing=false;save();},onPanCancel:(){drawing=false;save();},child:CustomPaint(size:const Size(1800,1200),painter:SketchPainter(strokes,Theme.of(context).colorScheme.primary,Theme.of(context).colorScheme.surface))))))]);
 }
 class SketchPainter extends CustomPainter{
  SketchPainter(this.lines,this.color,this.surface);final List<List<Offset>> lines;final Color color,surface;
