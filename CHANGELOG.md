@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.2 — Single instance on Windows
+- Native session mutex acquired before Flutter initializes storage and tray.
+- Repeated launches restore the existing window rather than initialize another process.
+- CI tests launching the installed executable again while its original window is hidden.
+- Close existing older instances before upgrading; no forced termination of user processes.
+
+
 ## 0.16.1 — Responsive and tray polish
 - Scrollable workspace header and lazy idea list; compact controls, collapsible sidebar, responsive calendar, safer dropdowns and image previews.
 - Cache theme construction and thumbnail decoding; persist appearance slider settings once per interaction; reduce redundant sync comparisons.

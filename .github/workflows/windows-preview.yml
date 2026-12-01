@@ -38,7 +38,13 @@ jobs:
           Copy-Item assets/tray.ico windows/runner/resources/app_icon.ico -Force
           $file = 'windows/runner/main.cpp'
           $cpp = Get-Content $file -Raw
-          $cpp.Replace('L"tworivo"', 'L"Tworivo"') | Set-Content $file
+          Copy-Item windows_support/single_instance.h windows/runner/single_instance.h -Force
+          $cpp = $cpp.Replace('L"tworivo"', 'L"Tworivo"')
+          if ($cpp -notmatch 'L"Tworivo"') { throw 'Unexpected Flutter window title' }
+          $pattern = '(?s)(int\s+APIENTRY\s+wWinMain\s*\([^)]*\)\s*\{)'
+          if ([regex]::Matches($cpp,$pattern).Count -ne 1) { throw 'Unexpected Flutter runner entry point' }
+          $cpp = '#include "single_instance.h"' + [Environment]::NewLine + [regex]::Replace($cpp,$pattern,{ param($match) $match.Value + [Environment]::NewLine + '  TworivoSingleInstance instance;' + [Environment]::NewLine + '  if (!instance.AcquireOrActivate()) return 0;' })
+          Set-Content $file -Value $cpp -Encoding utf8
       - name: Resolve dependencies
         run: flutter pub get
       - name: Static analysis (errors fail)
@@ -121,6 +127,43 @@ jobs:
           foreach ($f in @('tworivo.exe','flutter_windows.dll','sqlite3.dll','data/flutter_assets','unins000.exe')) {
             if (-not (Test-Path "$dir/$f")) { throw "Installed file missing: $f" }
           }
+          # Validate repeated launch of the installed app.
+          $first = $null
+          $second = $null
+          try {
+            $first = Start-Process "$dir/tworivo.exe" -WorkingDirectory $dir -PassThru
+            $deadline = (Get-Date).AddSeconds(45)
+            do {
+              Start-Sleep -Milliseconds 250
+              $first.Refresh()
+              if ($first.HasExited) { throw 'Primary exited unexpectedly' }
+            } until ($first.MainWindowHandle -ne 0 -or (Get-Date) -ge $deadline)
+            if ($first.MainWindowHandle -eq 0) { throw 'Primary window did not appear' }
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class TworivoWindowTest {
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+          }
+          '@
+            $hwnd = $first.MainWindowHandle
+            [TworivoWindowTest]::ShowWindow($hwnd, 0) | Out-Null
+            Start-Sleep -Milliseconds 300
+            if ([TworivoWindowTest]::IsWindowVisible($hwnd)) { throw 'Test could not hide primary window' }
+            $second = Start-Process "$dir/tworivo.exe" -WorkingDirectory $dir -PassThru
+            if (-not $second.WaitForExit(15000)) { throw 'Duplicate process did not exit' }
+            if ($second.ExitCode -ne 0) { throw "Secondary returned $($second.ExitCode)" }
+            $first.Refresh()
+            if ($first.HasExited) { throw 'Primary was terminated by repeat launch' }
+            $deadline = (Get-Date).AddSeconds(5)
+            do { Start-Sleep -Milliseconds 100 } until (([TworivoWindowTest]::IsWindowVisible($hwnd)) -or (Get-Date) -ge $deadline)
+            if (-not [TworivoWindowTest]::IsWindowVisible($hwnd)) { throw 'Hidden primary window was not restored' }
+            Write-Host 'Single-instance test passed: second process exited; original hidden window was restored.'
+          } finally {
+            if ($second -and -not $second.HasExited) { Stop-Process -Id $second.Id -Force }
+            if ($first -and -not $first.HasExited) { Stop-Process -Id $first.Id -Force; $first.WaitForExit(10000) | Out-Null }
+          }
           $u = Start-Process "$dir/unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($u.ExitCode -ne 0 -or (Test-Path "$dir/tworivo.exe")) { throw 'Uninstaller failed' }
       - uses: actions/upload-artifact@v4
@@ -135,11 +178,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh release view v0.16.1-preview --repo $env:GITHUB_REPOSITORY *> $null
+          gh release view v0.16.2-preview --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload v0.16.1-preview installer/output/Tworivo-Setup.exe --repo $env:GITHUB_REPOSITORY --clobber
+            gh release upload v0.16.2-preview installer/output/Tworivo-Setup.exe --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create v0.16.1-preview installer/output/Tworivo-Setup.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Tworivo 0.16.1 - Windows test installer" --notes "Unsigned Windows x64 test installer. Installs for the current user with Start menu shortcut, optional desktop shortcut and uninstall support. Application runtime and real-device sync still require testing."
+            gh release create v0.16.2-preview installer/output/Tworivo-Setup.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Tworivo 0.16.2 - Windows test installer" --notes "Unsigned Windows x64 test installer. Installs for the current user with Start menu shortcut, optional desktop shortcut and uninstall support. Application runtime and real-device sync still require testing."
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
