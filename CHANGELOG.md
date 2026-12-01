@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.3 — Clipped glass navigation
+- Local clipped Material surfaces keep list tile ink and borders within panels.
+- Scrolling navigation rows own their ink, use consistent spacing and stay inside a hard-clipped viewport.
+- Clip card and drawer surfaces; preserve wallpaper, theme and corner customizations.
+- Add a regression test for rounded glass navigation during scrolling.
+
+
 ## 0.16.2 — Single instance on Windows
 - Native session mutex acquired before Flutter initializes storage and tray.
 - Repeated launches restore the existing window rather than initialize another process.

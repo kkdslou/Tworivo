@@ -31,6 +31,29 @@ void main(){
   await tester.pumpWidget(const SizedBox.shrink());await tester.pump();
   sync.dispose();lock.dispose();store.dispose();
  });
+ testWidgets('glass sidebar rows own clipped material and stay in a clipped viewport while scrolling',(tester)async{
+  final store=WorkspaceStore(MemoryRepository());
+  await store.systemPrefs(updates:false,reminders:false);
+  await store.customize({'cornerRadius':32,'panelStyle':'glass','sidebarWidth':260,'textScale':1.15});
+  final lock=AppLock()..ready=true;final sync=DeviceSync(store);
+  tester.view.devicePixelRatio=1;tester.view.physicalSize=const Size(1050,520);
+  addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(TworivoApp(store:store,sync:sync,lock:lock));
+  await tester.pump();await tester.pump(const Duration(milliseconds:250));
+  final viewport=find.byKey(const ValueKey('navigation-viewport'));
+  expect(viewport,findsOneWidget);
+  expect(tester.widget<ClipRect>(viewport).clipBehavior,Clip.hardEdge);
+  final rows=find.descendant(of:viewport,matching:find.byType(BoundedMenuRow));
+  expect(rows,findsWidgets);
+  final materials=find.descendant(of:rows.first,matching:find.byType(Material));
+  expect(tester.widget<Material>(materials.first).clipBehavior,Clip.antiAlias);
+  final list=find.descendant(of:viewport,matching:find.byType(ListView));
+  await tester.drag(list,const Offset(0,-420));await tester.pumpAndSettle();
+  expect(tester.takeException(),isNull);
+  expect(find.descendant(of:viewport,matching:find.byType(BoundedMenuRow)),findsWidgets);
+  await tester.pumpWidget(const SizedBox.shrink());await tester.pump();
+  sync.dispose();lock.dispose();store.dispose();
+ });
  testWidgets('calendar uses an agenda in a narrow view',(tester)async{
   final store=WorkspaceStore(MemoryRepository());
   tester.view.devicePixelRatio=1;tester.view.physicalSize=const Size(360,400);

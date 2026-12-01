@@ -130,7 +130,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   }
   Widget navigation(bool mobile) {
     void go(String? id,{bool fav=false}) {navigate(id,fav:fav);if(mobile)Navigator.pop(context);}
-    return ListView(padding:const EdgeInsets.all(8),children:[
+    return ClipRect(key:const ValueKey('navigation-viewport'),clipBehavior:Clip.hardEdge,child:ListView(key:const PageStorageKey('workspace-navigation'),clipBehavior:Clip.hardEdge,padding:const EdgeInsets.fromLTRB(8,12,8,12),children:<Widget>[
       const ListTile(leading:Icon(Icons.auto_awesome),title:Text('Tworivo',style:TextStyle(fontWeight:FontWeight.bold,fontSize:24)),subtitle:Text('Your creative space')),
       const SizedBox(height:12),
       ListTile(selected:collectionId==null&&!favorites&&!inTrash,leading:const Icon(Icons.lightbulb_outline),title:Text(tr(store,'All ideas')),onTap:()=>go(null)),
@@ -161,7 +161,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
       ListTile(leading:const Icon(Icons.backup_outlined),title:Text(tr(store,'Backup')),subtitle:const Text('Plaintext JSON — keep private'),onTap:()=>action(()=>FileTools.backup(store))),
       if(DesktopController.supported)SwitchListTile(title:const Text('Close to tray'),value:store.trayEnabled,onChanged:(v)=>store.preferences(tray:v)),
       ListenableBuilder(listenable:widget.sync,builder:(context,_)=>ListTile(leading:const Icon(Icons.devices),title:Text(tr(store,'Devices & security')),subtitle:Text(widget.sync.status),onTap:()=>openTool(DeviceSettings(sync:widget.sync,lock:widget.lock),mobile)))
-    ]);
+    ].map((child)=>child is Divider||child is SizedBox?child:BoundedMenuRow(child:child)).toList()));
   }
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable:store,builder:(context,_) {
@@ -174,7 +174,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
             if(!mobile)...[SizedBox(width:store.sidebarWidth,child:GlassPanel(padding:const EdgeInsets.all(8),child:navigation(false))),const SizedBox(width:16)],
             Expanded(child:LayoutBuilder(builder:(context,right){
               final narrow=right.maxWidth<500;
-              return CustomScrollView(slivers:[
+              return ClipRect(clipBehavior:Clip.hardEdge,child:CustomScrollView(clipBehavior:Clip.hardEdge,slivers:[
               SliverToBoxAdapter(child:GlassPanel(padding:EdgeInsets.all(narrow?8:16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
                 Row(children:[
                   if(mobile)Builder(builder:(ctx)=>IconButton(onPressed:()=>Scaffold.of(ctx).openDrawer(),icon:const Icon(Icons.menu))),
@@ -219,8 +219,8 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ])));
                 }),
-              SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.16.2',style:Theme.of(context).textTheme.bodySmall)))
-            ]);}))
+              SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.16.3',style:Theme.of(context).textTheme.bodySmall)))
+            ]));}))
           ]))))));
     });
   });

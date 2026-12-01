@@ -40,9 +40,9 @@ ThemeData workspaceTheme(WorkspaceStore s,Brightness brightness){
  return base.copyWith(
   scaffoldBackgroundColor:Colors.transparent,canvasColor:panel,
   appBarTheme:AppBarTheme(backgroundColor:panel,foregroundColor:colors.onSurface,surfaceTintColor:Colors.transparent,elevation:0,scrolledUnderElevation:0,shape:shape),
-  cardTheme:CardThemeData(color:panel,surfaceTintColor:Colors.transparent,elevation:0,shape:shape,margin:EdgeInsets.all(s.compact?3:5)),
+  cardTheme:CardThemeData(clipBehavior:Clip.antiAlias,color:panel,surfaceTintColor:Colors.transparent,elevation:0,shape:shape,margin:EdgeInsets.all(s.compact?3:5)),
   dialogTheme:DialogThemeData(backgroundColor:overlay,surfaceTintColor:Colors.transparent,shape:shape,elevation:0),
-  drawerTheme:DrawerThemeData(backgroundColor:overlay,surfaceTintColor:Colors.transparent,shape:shape),
+  drawerTheme:DrawerThemeData(clipBehavior:Clip.antiAlias,backgroundColor:overlay,surfaceTintColor:Colors.transparent,shape:shape),
   popupMenuTheme:PopupMenuThemeData(color:overlay,surfaceTintColor:Colors.transparent,shape:shape,elevation:3),
   dropdownMenuTheme:DropdownMenuThemeData(menuStyle:MenuStyle(backgroundColor:WidgetStatePropertyAll(overlay),shape:WidgetStatePropertyAll(shape))),
   menuTheme:MenuThemeData(style:MenuStyle(backgroundColor:WidgetStatePropertyAll(overlay),shape:WidgetStatePropertyAll(shape))),
@@ -92,14 +92,36 @@ class _WorkspaceBackgroundState extends State<WorkspaceBackground>{
   ]);
  }
 }
+// Own a local Material so InkWell and ListTile cannot paint their ink on
+// an ancestor Scaffold outside this panel's clipping boundary.
 class GlassPanel extends StatelessWidget{
  const GlassPanel({super.key,required this.child,this.padding=const EdgeInsets.all(16)});
  final Widget child;final EdgeInsets padding;
  @override Widget build(BuildContext context){
-  final s=AppearanceScope.of(context);if(s==null)return Card(child:Padding(padding:padding,child:child));
+  final s=AppearanceScope.of(context);if(s==null)return Card(clipBehavior:Clip.antiAlias,child:Padding(padding:padding,child:ClipRect(child:child)));
   final colors=Theme.of(context).colorScheme,r=BorderRadius.circular(s.cornerRadius);
-  final content=Container(padding:padding,decoration:BoxDecoration(color:panelColor(s,colors),borderRadius:r,border:Border.all(color:panelBorder(s,colors))),child:child);
-  return ClipRRect(borderRadius:r,child:s.panelStyle=='glass'&&s.blur>0?BackdropFilter(filter:ImageFilter.blur(sigmaX:s.blur,sigmaY:s.blur),child:content):content);
+  final shape=RoundedRectangleBorder(borderRadius:r);
+  final content=DecoratedBox(
+   position:DecorationPosition.foreground,
+   decoration:BoxDecoration(borderRadius:r,border:Border.all(color:panelBorder(s,colors))),
+   child:Material(color:panelColor(s,colors),shape:shape,clipBehavior:Clip.antiAlias,
+    child:Padding(padding:padding,child:ClipRect(clipBehavior:Clip.hardEdge,child:child))));
+  return ClipRRect(borderRadius:r,clipBehavior:Clip.antiAlias,child:s.panelStyle=='glass'&&s.blur>0?BackdropFilter(filter:ImageFilter.blur(sigmaX:s.blur,sigmaY:s.blur),child:content):content);
+ }
+}
+
+// Keep each scrolling row's ink attached to the row itself, not to a
+// stationary Material behind the viewport. This prevents ghost borders
+// and pressed/selected backgrounds outside a scrolled sidebar.
+class BoundedMenuRow extends StatelessWidget{
+ const BoundedMenuRow({super.key,required this.child});
+ final Widget child;
+ @override Widget build(BuildContext context){
+  final s=AppearanceScope.of(context);
+  final radius=(s?.cornerRadius??16).clamp(0.0,24.0).toDouble();
+  return Padding(padding:EdgeInsets.symmetric(vertical:s?.compact==true?2:3),
+   child:Material(type:MaterialType.transparency,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(radius)),clipBehavior:Clip.antiAlias,
+    child:ListTileTheme(data:ListTileTheme.of(context).copyWith(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(radius),side:BorderSide(color:s==null?Colors.transparent:panelBorder(s,Theme.of(context).colorScheme))),minLeadingWidth:24,horizontalTitleGap:10,contentPadding:const EdgeInsets.symmetric(horizontal:12,vertical:3)),child:child)));
  }
 }
 Widget dialogBackdrop(BuildContext context,Widget? child){
@@ -112,7 +134,7 @@ class GlassCard extends StatelessWidget{
  @override Widget build(BuildContext context){
   final s=AppearanceScope.of(context);
   if(s==null)return Card(child:child);
-  return Padding(padding:EdgeInsets.all(s.compact?3:5),child:ClipRRect(borderRadius:BorderRadius.circular(s.cornerRadius),child:s.panelStyle=='glass'&&s.blur>0?BackdropFilter(filter:ImageFilter.blur(sigmaX:s.blur,sigmaY:s.blur),child:Card(margin:EdgeInsets.zero,child:child)):Card(margin:EdgeInsets.zero,child:child)));
+  return Padding(padding:EdgeInsets.all(s.compact?3:5),child:ClipRRect(borderRadius:BorderRadius.circular(s.cornerRadius),child:s.panelStyle=='glass'&&s.blur>0?BackdropFilter(filter:ImageFilter.blur(sigmaX:s.blur,sigmaY:s.blur),child:Card(clipBehavior:Clip.antiAlias,margin:EdgeInsets.zero,child:child)):Card(clipBehavior:Clip.antiAlias,margin:EdgeInsets.zero,child:child)));
  }
 }
 class GlobalGlassBackdrop extends StatelessWidget{
