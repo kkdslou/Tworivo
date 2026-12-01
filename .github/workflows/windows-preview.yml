@@ -147,3 +147,5 @@ jobs:
 # Build retry after correcting navigation syntax.
 
 # Retry global appearance build after ternary syntax fix.
+
+# Retry after repairing installer integrity check source.
