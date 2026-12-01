@@ -89,3 +89,5 @@ jobs:
           else
             gh release create "$tag" "$file" --target "$GITHUB_SHA" --prerelease --title "Tworivo $version $TARGET preview" --notes "Experimental platform build; device testing pending. Android uses a test signing key." --repo "$GITHUB_REPOSITORY"
           fi
+
+# Retry with the same compatible PDF/image versions as Windows.

@@ -10,7 +10,9 @@ dependencies:
   shared_preferences: ^2.3.2
   uuid: ^4.5.1
   http: ^1.2.2
-  pdf: ^3.11.3
+  # Match the PDF/image codec versions to Flutter 3.35.7.
+  pdf: 3.11.3
+  image: 4.5.4
   connectivity_plus: ^6.1.1
   flutter_secure_storage: ^9.2.4
   cryptography: ^2.7.0

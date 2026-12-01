@@ -192,3 +192,5 @@ jobs:
 # Retry global appearance build after ternary syntax fix.
 
 # Retry after repairing installer integrity check source.
+
+# Rebuild after pinning compatible PDF/image versions.
