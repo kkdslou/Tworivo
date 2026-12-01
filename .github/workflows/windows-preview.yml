@@ -76,3 +76,5 @@ jobs:
           path: ${{ runner.temp }}/Tworivo-Windows-x64/
           if-no-files-found: error
           retention-days: 14
+
+# Build retry after correcting navigation syntax.

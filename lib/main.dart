@@ -147,7 +147,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
       ListTile(leading:const Icon(Icons.file_download_outlined),title:Text(tr(store,'Import')),onTap:()=>action(()=>FileTools.import(store))),
       ListTile(leading:const Icon(Icons.backup_outlined),title:Text(tr(store,'Backup')),subtitle:const Text('Plaintext JSON — keep private'),onTap:()=>action(()=>FileTools.backup(store))),
       if(DesktopController.supported)SwitchListTile(title:const Text('Close to tray'),value:store.trayEnabled,onChanged:(v)=>store.preferences(tray:v)),
-      ListenableBuilder(listenable:widget.sync,builder:(context,_)=>ListTile(leading:const Icon(Icons.devices),title:Text(tr(store,'Devices & security')),subtitle:Text(widget.sync.status),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeviceSettings(sync:widget.sync,lock:widget.lock))))
+      ListenableBuilder(listenable:widget.sync,builder:(context,_)=>ListTile(leading:const Icon(Icons.devices),title:Text(tr(store,'Devices & security')),subtitle:Text(widget.sync.status),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DeviceSettings(sync:widget.sync,lock:widget.lock)))))
     ]);
   }
   @override
