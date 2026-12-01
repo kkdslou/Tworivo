@@ -63,5 +63,14 @@ class EncryptedSqliteRepository implements SnapshotRepository {
   @override Future<void> write(String value) async {
     final envelope=jsonEncode(await CipherBox.seal(value,key,context:_context));
     await db.transaction((t)=>t.insert('workspace',{'id':1,'envelope':envelope},conflictAlgorithm:ConflictAlgorithm.replace));
+    if((jsonDecode(value) as Map)['autoBackup']!=false){try{await _backup(envelope);}catch(_){/* main workspace already saved */}}
+  }
+  Future<void> _backup(String envelope) async {
+    final dir=Directory(p.join((await getApplicationSupportDirectory()).path,'backups'));await dir.create(recursive:true);
+    final date=DateTime.now().toIso8601String().substring(0,10);final file=File(p.join(dir.path,'tworivo-$date.twbackup'));
+    if(!await file.exists()){final temp=File('${file.path}.tmp');await temp.writeAsString(envelope,flush:true);await temp.rename(file.path);}
+    final files=await dir.list(followLinks:false).where((e)=>e is File&&RegExp(r'tworivo-\d{4}-\d{2}-\d{2}\.twbackup$').hasMatch(e.path)).toList();
+    files.sort((a,b)=>b.path.compareTo(a.path));
+    for(final old in files.skip(7)){await old.delete();}
   }
 }

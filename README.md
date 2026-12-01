@@ -6,7 +6,7 @@
   <sub>Pomyśl. Zapisz. Stwórz.</sub>
   <br><br>
 
-  <a href="#development-status"><img src="https://img.shields.io/badge/version-0.7.1-9b87f5?style=for-the-badge" alt="Version 0.7.1"></a>
+  <a href="#development-status"><img src="https://img.shields.io/badge/version-0.11.0-9b87f5?style=for-the-badge" alt="Version 0.11.0"></a>
   <img src="https://img.shields.io/badge/status-source%20preview-6c5ca9?style=for-the-badge" alt="Source preview">
   <a href="https://flutter.dev/"><img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter"></a>
   <a href="https://developers.cloudflare.com/workers/"><img src="https://img.shields.io/badge/Cloudflare-F48120?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare"></a>
@@ -30,7 +30,7 @@ Tworivo is a free-to-use personal workspace in development for ideas, notes, cre
 Write on your PC, continue on your phone, organize a project and share only the ideas you choose. A Glass-inspired interface keeps the focus on your work.
 
 > [!NOTE]
-> **Source preview v0.7.1.** No installers are available yet. The Cloudflare Worker has been uploaded and its public subdomain enabled; public HTTP health and real-device synchronization have not yet been verified. Native platform runners and Flutter tests remain pending.
+> **Creative preview source v0.11.0.** A verified Windows 0.8.0 installer is available in [Releases](https://github.com/kkdslou/Tworivo/releases); the new build is being validated by its workflow. The Cloudflare Worker has been uploaded and its public subdomain enabled; public HTTP health and real-device synchronization have not yet been verified. Native platform runners and Flutter tests remain pending.
 
 <div align="center">
   <img src="docs/workspace-preview.svg" width="100%" alt="Illustrated design concept showing the Tworivo workspace, project navigation, note editor, and mobile layout">
@@ -116,6 +116,10 @@ Write on your PC, continue on your phone, organize a project and share only the 
 
 All items above describe source implementations, not certified platform compatibility. AI handoff copies your selected content to the clipboard and opens the service; nothing is submitted automatically.
 
+## Creative and system update
+
+Kanban, calendar, progress, linked Mind Map, drawing Canvas, archive, quick notes, bounded attachments and voice notes, enhanced search, encrypted daily backups, Windows startup and configurable shortcuts, reminders while running, update checking and Markdown folder import. See [scope and limitations](docs/creative-update.md).
+
 ## Platforms
 
 | Platform | Distribution | Current status |
@@ -124,7 +128,7 @@ All items above describe source implementations, not certified platform compatib
 | Android | APK (planned) | Native runner and testing pending |
 | Linux | Native package (planned) | Native runner and testing pending |
 
-One Flutter codebase; platform-specific setup is described in [Platform notes](docs/platforms.md). No GitHub Actions workflow has been added or run for this update.
+One Flutter codebase; platform-specific setup is described in [Platform notes](docs/platforms.md). Windows build and installer workflows are included. Android and Linux build workflows are opt-in; their runtime remains unverified.
 
 ## Synchronization
 

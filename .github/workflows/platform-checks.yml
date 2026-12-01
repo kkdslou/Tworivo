@@ -1,0 +1,60 @@
+name: Android and Linux preview
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target
+        type: choice
+        options: [android, linux]
+        default: android
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+      - name: Linux native dependencies
+        if: inputs.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libayatana-appindicator3-dev libsqlite3-dev libasound2-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libkeybinder-3.0-dev
+      - name: Generate target runner
+        shell: bash
+        env:
+          TARGET: ${{ inputs.platform }}
+        run: |
+          flutter create --platforms="$TARGET" --project-name tworivo --org com.tworivo --no-pub /tmp/tworivo_scaffold
+          cp -r "/tmp/tworivo_scaffold/$TARGET" .
+          if [ "$TARGET" = android ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          t=p.read_text()
+          marker='<application'
+          permissions=''.join('    <uses-permission android:name="android.permission.'+x+'" />\n' for x in ['INTERNET','USE_BIOMETRIC','RECORD_AUDIO','CAMERA'])
+          t=t.replace(marker,permissions+'    '+marker,1)
+          p.write_text(t)
+          p=next(Path('android/app/src/main/kotlin').rglob('MainActivity.kt'))
+          p.write_text(p.read_text().replace('FlutterActivity','FlutterFragmentActivity'))
+          PY
+          fi
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+      - name: Build Android APK
+        if: inputs.platform == 'android'
+        run: flutter build apk --release
+      - name: Build Linux bundle
+        if: inputs.platform == 'linux'
+        run: flutter build linux --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tworivo-${{ inputs.platform }}-preview
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/linux/x64/release/bundle/
+          if-no-files-found: error

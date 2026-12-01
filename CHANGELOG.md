@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 — Creative and system preview
+- Adds project views, deadlines, links, drawing, archive, quick capture, attachments, voice notes and search filters.
+- Adds local encrypted backups, update discovery, startup toggle, shortcut preferences, reminders, Markdown import and partial German translations.
+- Adds Windows installer packaging to the new build pipeline and opt-in Android/Linux build workflows.
+- See docs/creative-update.md for limits and pending collaboration, widgets and platform testing.
+
 Changes documented here are source changes unless an actual build or test result is explicitly stated.
 
 ## 0.7.1 — Relay and project polish

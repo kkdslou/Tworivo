@@ -1,7 +1,7 @@
 name: tworivo
 description: A personal workspace for ideas and creative projects.
 publish_to: 'none'
-version: 0.8.0+9
+version: 0.11.0+10
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
@@ -28,6 +28,9 @@ dependencies:
   hotkey_manager: ^0.2.3
   qr_flutter: ^4.1.0
   mobile_scanner: ^6.0.2
+  record: 6.1.2
+  audioplayers: ^6.5.1
+  flutter_local_notifications: 19.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

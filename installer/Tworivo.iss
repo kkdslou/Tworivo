@@ -1,5 +1,5 @@
 #define MyAppName "Tworivo"
-#define MyAppVersion "0.8.0"
+#define MyAppVersion "0.11.0"
 #define MyAppExeName "tworivo.exe"
 
 [Setup]
@@ -23,7 +23,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.8.0.0
+VersionInfoVersion=0.11.0.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -35,7 +35,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "payload\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "START-HERE.txt"
 
 [Icons]
-Name: "{userprograms}\Tworivo"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
+Name: "{userprograms}\Tworivo"; AppUserModelID: "com.tworivo.desktop"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
 Name: "{userdesktop}\Tworivo"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]

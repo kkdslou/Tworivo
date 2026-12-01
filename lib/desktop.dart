@@ -26,11 +26,17 @@ class DesktopController with WindowListener,TrayListener {
       await windowManager.setPreventClose(store.trayEnabled);
       store.addListener(_prefs);
       ready=true;
-      try{await hotKeyManager.unregisterAll();await hotKeyManager.register(HotKey(key:PhysicalKeyboardKey.keyN,modifiers:[HotKeyModifier.control,HotKeyModifier.shift],scope:HotKeyScope.system),keyDownHandler:(_)async{await show();if(!lock.locked)quick();});}catch(_){/* compositor may not support global shortcuts */}
+      await registerShortcut();
     }catch(_){if(!trayReady){try{await windowManager.setPreventClose(false);}catch(_){}}}
   }
+  String? _lastShortcut;
+  Future<void> registerShortcut()async{
+    _lastShortcut=store.shortcut;
+    final key={'N':PhysicalKeyboardKey.keyN,'J':PhysicalKeyboardKey.keyJ,'K':PhysicalKeyboardKey.keyK,'B':PhysicalKeyboardKey.keyB}[store.shortcut]??PhysicalKeyboardKey.keyN;
+    try{await hotKeyManager.unregisterAll();await hotKeyManager.register(HotKey(key:key,modifiers:[HotKeyModifier.control,HotKeyModifier.shift],scope:HotKeyScope.system),keyDownHandler:(_)async{await show();if(!lock.locked)quick();});}catch(_){}
+  }
   bool? _lastTray;
-  void _prefs(){if(trayReady&&_lastTray!=store.trayEnabled){_lastTray=store.trayEnabled;unawaited(windowManager.setPreventClose(store.trayEnabled));}}
+  void _prefs(){if(ready&&_lastShortcut!=store.shortcut)unawaited(registerShortcut());if(trayReady&&_lastTray!=store.trayEnabled){_lastTray=store.trayEnabled;unawaited(windowManager.setPreventClose(store.trayEnabled));}}
   Future<void> show()async{await windowManager.show();await windowManager.focus();}
   @override void onWindowClose()async{
     if(trayReady&&store.trayEnabled){lock.lock();await store.flush();await windowManager.hide();}

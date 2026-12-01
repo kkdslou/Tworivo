@@ -5,6 +5,8 @@ import 'file_tools.dart';
 import 'editor_page.dart';
 import 'appearance.dart';
 import 'desktop.dart';
+import 'creative.dart';
+import 'system_tools.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'workspace.dart';
@@ -78,8 +80,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
   String? collectionId;
   bool favorites=false, inTrash=false;
   DesktopController? desktop;
-  @override void initState(){super.initState();desktop=DesktopController(store,widget.lock,widget.sync,(){if(mounted&&!widget.lock.locked&&ModalRoute.of(context)?.isCurrent==true)edit();});desktop!.start();}
-  @override void dispose(){desktop?.dispose();super.dispose();}
+  late final SystemTools system;
+  void openTool(Widget page,bool mobile){if(mobile)Navigator.pop(context);Navigator.of(context).push(MaterialPageRoute(builder:(_)=>page));}
+  @override void initState(){super.initState();system=SystemTools(store,widget.lock);system.start();desktop=DesktopController(store,widget.lock,widget.sync,(){if(mounted&&!widget.lock.locked&&ModalRoute.of(context)?.isCurrent==true)edit();});desktop!.start();}
+  @override void dispose(){desktop?.dispose();system.dispose();super.dispose();}
   String query='';
   final selected=<String>{};
   WorkspaceStore get store=>widget.store;
@@ -134,14 +138,19 @@ class _WorkspacePageState extends State<WorkspacePage> {
       ListTile(selected:inTrash,leading:const Icon(Icons.delete_outline),title:Text(tr(store,'Trash')),onTap:(){setState((){inTrash=true;favorites=false;collectionId=null;selected.clear();});if(mobile)Navigator.pop(context);}),
       const Divider(),
       ListTile(title:Text(tr(store,'Projects')),trailing:IconButton(tooltip:'New project',onPressed:()=>newCollection(),icon:const Icon(Icons.add))),
-      for(final project in store.collections.where((c)=>c.parentId==null)) ...[
+      for(final project in store.collections.where((c)=>c.parentId==null&&!c.archived)) ...[
         ListTile(selected:collectionId==project.id&&!favorites,leading:const Icon(Icons.folder_special_outlined),title:Text(project.name),
           trailing:IconButton(tooltip:'New folder',onPressed:()=>newCollection(parent:project.id),icon:const Icon(Icons.create_new_folder_outlined)),
           onTap:()=>go(project.id)),
-        for(final folder in store.collections.where((c)=>c.parentId==project.id))
+        for(final folder in store.collections.where((c)=>c.parentId==project.id&&!c.archived))
           ListTile(contentPadding:const EdgeInsets.only(left:30,right:8),selected:collectionId==folder.id&&!favorites,
             leading:const Icon(Icons.folder_outlined),title:Text(folder.name),onTap:()=>go(folder.id))
       ],
+      const Divider(),
+      for(final entry in {'Kanban':Icons.view_kanban_outlined,'Calendar':Icons.calendar_month,'Progress':Icons.insights,'Mind Map':Icons.hub_outlined,'Canvas':Icons.draw_outlined,'Archive':Icons.archive_outlined}.entries)
+        ListTile(leading:Icon(entry.value),title:Text(tr(store,entry.key)),onTap:()=>openTool(CreativePage(store:store,mode:entry.key,edit:(i)=>edit(i),project:entry.key=='Archive'||entry.key=='Progress'?null:collectionId),mobile)),
+      ListTile(leading:const Icon(Icons.sticky_note_2_outlined),title:Text(tr(store,'Quick notes')),onTap:()=>openTool(QuickNotes(store:store),mobile)),
+      ListTile(leading:const Icon(Icons.settings_outlined),title:Text(tr(store,'System settings')),onTap:()=>openTool(SystemPage(tools:system),mobile)),
       const Divider(),
       ListTile(leading:const Icon(Icons.palette_outlined),title:Text(tr(store,'Appearance')),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AppearancePage(store:store)))),
       ListTile(leading:const Icon(Icons.file_download_outlined),title:Text(tr(store,'Import')),onTap:()=>action(()=>FileTools.import(store))),
@@ -174,7 +183,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                 if(!inTrash)Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
                   TextButton(onPressed:visible.isEmpty?null:()=>setState((){if(chosen.length==visible.length){selected.clear();}else{selected.addAll(visible.map((i)=>i.id));}}),child:Text(chosen.length==visible.length&&visible.isNotEmpty?'Clear selection':'Select visible')),
                   OutlinedButton.icon(onPressed:visible.isEmpty?null:()=>share(chosen.isEmpty?visible:chosen),icon:const Icon(Icons.ios_share),label:Text(chosen.isEmpty?'Share visible':'Share ${chosen.length}')),
-                  TextButton(onPressed:store.activeIdeas.isEmpty?null:()=>copy(store.activeIdeas),child:const Text('Copy all'))
+                  TextButton(onPressed:store.visibleIdeas.isEmpty?null:()=>copy(store.visibleIdeas),child:const Text('Copy all'))
                 ])
               ])),
               if(store.saveError!=null)MaterialBanner(content:Text(store.saveError!),actions:[TextButton(onPressed:store.persist,child:const Text('Retry'))]),
@@ -189,19 +198,20 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       Expanded(child:InkWell(onTap:()=>edit(idea),child:Text(idea.title,style:Theme.of(context).textTheme.titleLarge))),
                       IconButton(tooltip:'Pin',onPressed:()=>store.togglePin(idea),icon:Icon(idea.pinned?Icons.push_pin:Icons.push_pin_outlined)),
                       IconButton(tooltip:'Favorite',onPressed:()=>store.toggleFavorite(idea),icon:Icon(idea.favorite?Icons.star:Icons.star_border)),
-                      PopupMenuButton<String>(onSelected:(v){if(v=='edit'){edit(idea);}else if(v=='copy'){copy([idea]);}else if(v=='share'){share([idea]);}else if(v=='delete'){remove(idea);}},itemBuilder:(_)=>[
-                        const PopupMenuItem(value:'edit',child:Text('Edit')),const PopupMenuItem(value:'copy',child:Text('Copy')),
+                      PopupMenuButton<String>(onSelected:(v){if(v=='details'){editDetails(context,store,idea);}else if(v=='edit'){edit(idea);}else if(v=='copy'){copy([idea]);}else if(v=='share'){share([idea]);}else if(v=='delete'){remove(idea);}},itemBuilder:(_)=>[
+                        const PopupMenuItem(value:'details',child:Text('Deadline, links & attachments')),const PopupMenuItem(value:'edit',child:Text('Edit')),const PopupMenuItem(value:'copy',child:Text('Copy')),
                         const PopupMenuItem(value:'share',child:Text('Share')),const PopupMenuItem(value:'delete',child:Text('Delete'))
                       ])
                     ]),
                     Padding(padding:const EdgeInsets.only(left:12),child:Text(idea.body,maxLines:4,overflow:TextOverflow.ellipsis)),
+                    if(idea.due!=null||idea.attachments.isNotEmpty||idea.links.isNotEmpty)Text('${idea.due==null?'':idea.due!.toString().substring(0,16)} · ${idea.attachments.length} files · ${idea.links.length} links',style:Theme.of(context).textTheme.bodySmall),
                     if(idea.tags.isNotEmpty)Wrap(spacing:6,children:[for(final t in idea.tags)Chip(label:Text(t))]),
                     if(idea.image!=null)Image.memory(base64Decode(idea.image!),height:100,errorBuilder:(_,__,___)=>const SizedBox.shrink()),
                     const SizedBox(height:8),
                     Padding(padding:const EdgeInsets.only(left:12),child:Text('${store.collectionName(idea.collectionId)}  ·  ${idea.status.name}',style:Theme.of(context).textTheme.bodySmall))
                   ]));
                 })),
-              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.8.0',style:Theme.of(context).textTheme.bodySmall))
+              Padding(padding:const EdgeInsets.all(6),child:Text('${visible.length} ideas · Local workspace · v0.11.0',style:Theme.of(context).textTheme.bodySmall))
             ]))
           ])))));
     });
