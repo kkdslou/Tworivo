@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tworivo
+Comment=Personal workspace for ideas and projects
+Exec=tworivo
+Icon=tworivo
+Terminal=false
+Categories=Office;Utility;
+StartupNotify=true
