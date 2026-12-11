@@ -31,8 +31,8 @@ function updateCard(platform, chosen) {
   card.querySelector('[data-meta]').textContent = 'V'+version.join('.')+' · '+format+' · '+(asset.size/1000000).toFixed(2)+' MB';
   const link = card.querySelector('[data-download]');
   link.href = asset.browser_download_url;
-  link.textContent = 'Download '+(platform === 'linux' && !appImage ? 'Linux bundle' : format);
-  if (platform === 'linux') card.querySelector('[data-detail]').textContent = appImage ? 'x86_64 AppImage. Allow execution before opening. Host dependencies may be required.' : 'AppImage is not published for this version. Native dependencies may be required.';
+  link.textContent = 'Download '+(platform === 'linux' && !appImage ? 'tar.gz' : format);
+  if (platform === 'linux') card.querySelector('[data-detail]').textContent = appImage ? 'AppImage · x86_64.' : 'AppImage not available yet.';
 }
 async function refreshReleases() {
   const status = document.getElementById('release-status');
