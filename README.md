@@ -13,12 +13,12 @@
 
   <br>
 
-  <a href="#features">Features</a> · <a href="#platforms">Platforms</a> · <a href="#synchronization">Sync</a> · <a href="#development-status">Roadmap</a> · <a href="#getting-started">Development</a> · <a href="#community">Community</a>
+  <a href="https://kkdslou.github.io/Tworivo/">Website &amp; downloads</a> · <a href="#features">Features</a> · <a href="#platforms">Platforms</a> · <a href="#synchronization">Sync</a> · <a href="#development-status">Roadmap</a> · <a href="#getting-started">Development</a> · <a href="#community">Community</a>
 
   <br><br>
 
   <a href="https://t.me/kkdslouprojects"><img src="https://img.shields.io/badge/Telegram-Project%20updates-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram channel"></a>
-  <a href="https://send.monobank.ua/jar/A2U3KDAYw"><img src="https://img.shields.io/badge/monobank-Support%20the%20developer-171717?style=for-the-badge" alt="Optional donation"></a>
+  <a href="https://send.monobank.ua/jar/9bu5kLr3mu"><img src="https://img.shields.io/badge/monobank-Support%20the%20developer-171717?style=for-the-badge" alt="Optional donation"></a>
 </div>
 
 ---
@@ -223,7 +223,7 @@ Tworivo is intended to remain free to use, with optional support from the commun
 
 <div align="center">
   <a href="https://t.me/kkdslouprojects"><img src="https://img.shields.io/badge/Follow%20the%20projects-Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Follow the developer's projects"></a>
-  <a href="https://send.monobank.ua/jar/A2U3KDAYw"><img src="https://img.shields.io/badge/Support%20development-monobank-171717?style=for-the-badge" alt="Voluntary monobank donations"></a>
+  <a href="https://send.monobank.ua/jar/9bu5kLr3mu"><img src="https://img.shields.io/badge/Support%20development-monobank-171717?style=for-the-badge" alt="Voluntary monobank donations"></a>
   <a href="https://github.com/kkdslou/Tworivo/issues"><img src="https://img.shields.io/badge/Feedback-GitHub%20Issues-444444?style=for-the-badge&logo=github" alt="GitHub Issues"></a>
 </div>
 
@@ -240,4 +240,4 @@ A source-code license has not yet been selected. Public repository access does n
 
 ## Advanced workspace preview
 
-See [combined preview features and limitations](docs/advanced-update.md). The installer is unsigned; platform builds and live collaboration still require validation. [Website source](site/index.html) · [Official releases](https://github.com/kkdslou/Tworivo/releases).
+See [combined preview features and limitations](docs/advanced-update.md). The installer is unsigned; platform builds and live collaboration still require validation. [Website & downloads](https://kkdslou.github.io/Tworivo/) (GitHub Pages deployment required) · [Website source](site/index.html) · [Official releases](https://github.com/kkdslou/Tworivo/releases).

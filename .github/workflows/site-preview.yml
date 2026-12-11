@@ -1,21 +1,54 @@
-name: Website preview
+name: Website
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'site/**'
+      - 'assets/tray.png'
       - '.github/workflows/site-preview.yml'
 permissions:
   contents: read
+concurrency:
+  group: tworivo-pages
+  cancel-in-progress: false
 jobs:
-  site:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m json.tool site/catalog.json > /dev/null
+      - name: Validate website
+        run: |
+          python3 -m json.tool site/catalog.json > /dev/null
+          node --check site/downloads.js
+          node site/downloads.test.cjs
+          if grep -R 'A2U3KDAYw' README.md .github/FUNDING.yml site/; then exit 1; fi
+      - name: Prepare public files
+        run: |
+          mkdir -p public
+          cp site/index.html site/style.css site/downloads.js site/catalog.json public/
+          cp assets/tray.png public/icon.png
+          touch public/.nojekyll
       - uses: actions/upload-artifact@v4
         with:
           name: Tworivo-website
-          path: site/
+          path: public/
           if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public/
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
